@@ -12,6 +12,7 @@ import {
 import { createLogger } from "redux-logger";
 import storage from "redux-persist/lib/storage";
 import settingsReducer from "./reducers/settingsReducer";
+import assistantReducer from "./reducers/assistantReducer";
 
 const persistConfig = {
   key: "root",
@@ -21,6 +22,7 @@ const persistConfig = {
 
 const rootReducer = combineReducers({
   settings: settingsReducer,
+  assistant: assistantReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

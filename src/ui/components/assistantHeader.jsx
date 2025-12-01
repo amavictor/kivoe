@@ -1,8 +1,12 @@
+import { useDispatch, useSelector } from "react-redux";
 import { AssistantBackground } from "./assistantBackground";
-import { AudioLines, X } from "lucide-react"
+import { AudioLines, X, Square } from "lucide-react"
+import { setListening, setCurrentView } from "../redux/reducers/assistantReducer";
 
+export const AssistantHeader = ({ onDragStart, onToggleBody, isBodyVisible }) => {
+    const dispatch = useDispatch();
+    const { listening } = useSelector((state) => state.assistant);
 
-export const AssistantHeader = ({ onDragStart, onToggleBody }) => {
     const handleMouseEnter = () => {
         if (window.electron?.setIgnoreMouseEvents) {
             window.electron.setIgnoreMouseEvents(false);
@@ -12,6 +16,22 @@ export const AssistantHeader = ({ onDragStart, onToggleBody }) => {
     const handleMouseLeave = () => {
         if (window.electron?.setIgnoreMouseEvents) {
             window.electron.setIgnoreMouseEvents(true, { forward: true });
+        }
+    };
+
+    const handleListenClick = (e) => {
+        e.stopPropagation();
+        dispatch(setListening(!listening));
+        if (!listening && !isBodyVisible) {
+            onToggleBody?.();
+        }
+    };
+
+    const handleTranslateClick = (e) => {
+        e.stopPropagation();
+        dispatch(setCurrentView("translate"));
+        if (!isBodyVisible) {
+            onToggleBody?.();
         }
     };
 
@@ -44,10 +64,18 @@ export const AssistantHeader = ({ onDragStart, onToggleBody }) => {
                 <AssistantBackground
                     className={"!p-2 !flex items-center !w-[100%] justify-between !gap-4"}
                 >
-                    <div className="flex items-center gap-2 assistant-item whitespace-nowrap">
+                    <div
+                        className="flex items-center gap-2 assistant-item whitespace-nowrap cursor-pointer hover:opacity-80 transition-opacity"
+                        onClick={handleListenClick}
+                        onMouseDown={(e) => e.stopPropagation()}
+                    >
                         <p className="!text-xxs">Listen</p>
                         <div>
-                            <AudioLines size={16} color="white" />
+                            {listening ? (
+                                <Square size={16} color="white" />
+                            ) : (
+                                <AudioLines size={16} color="white" />
+                            )}
                         </div>
                     </div>
 
@@ -60,23 +88,14 @@ export const AssistantHeader = ({ onDragStart, onToggleBody }) => {
                         onMouseDown={(e) => e.stopPropagation()}
                     >
                         <p className="!text-xxs">Ask Kivoe</p>
-                        {/* <div className="flex items-center gap-2 bg-main-gray !p-1 rounded">
-                        <p className="!text-xxs font-bold">Ctrl + K</p>
-                    </div> */}
                     </div>
 
-                    {/* <div className="flex items-center gap-2 cursor-pointer assistant-item whitespace-nowrap">
-                    <p className="!text-xxs font-light">Show/Hide</p>
-                    <div className="flex items-center gap-2 bg-main-gray !p-1 rounded">
-                        <p className="!text-xxs font-bold">Ctrl + /</p>
-                    </div>
-                </div> */}
-
-                    <div className="flex items-center gap-2 assistant-item whitespace-nowrap">
+                    <div
+                        className="flex items-center gap-2 assistant-item whitespace-nowrap cursor-pointer hover:opacity-80 transition-opacity"
+                        onClick={handleTranslateClick}
+                        onMouseDown={(e) => e.stopPropagation()}
+                    >
                         <p className="!text-xxs">Translate</p>
-                        {/* <div className="flex items-center gap-2 bg-main-gray !p-1 rounded">
-                        <p className="!text-xxs font-bold">Ctrl + T</p>
-                    </div> */}
                     </div>
 
                 </AssistantBackground>

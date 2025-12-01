@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { AssistantBody } from "./assistantBody";
 import { AssistantHeader } from "./assistantHeader";
+import { FloatingTranslation } from "./floatingTranslation";
 import { useDraggable } from "../hooks/useDraggable";
 
 export const Assistant = () => {
@@ -106,27 +107,31 @@ export const Assistant = () => {
     const transitionDuration = getTransitionDuration();
 
     return (
-        <div
-            className="pointer-events-none flex flex-col gap-2 items-center min-w-100 !w-[650px] h-auto absolute"
-            style={{
-                left: `${position.x}px`,
-                top: `${position.y}px`,
-                cursor: isDragging ? 'grabbing' : 'default',
-                opacity: currentOpacity / 100,
-                transition: `opacity ${transitionDuration}`
-            }}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-        >
-            <AssistantHeader
-                onDragStart={handleDragStart}
-                onToggleBody={handleToggleBody}
-            />
-            {isBodyVisible && (
-                <div className="assistant-body-enter">
-                    <AssistantBody/>
-                </div>
-            )}
-        </div>
+        <>
+            <div
+                className="pointer-events-none flex flex-col gap-2 items-center min-w-100 !w-[650px] h-auto absolute"
+                style={{
+                    left: `${position.x}px`,
+                    top: `${position.y}px`,
+                    cursor: isDragging ? 'grabbing' : 'default',
+                    opacity: currentOpacity / 100,
+                    transition: `opacity ${transitionDuration}`
+                }}
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+            >
+                <AssistantHeader
+                    onDragStart={handleDragStart}
+                    onToggleBody={handleToggleBody}
+                    isBodyVisible={isBodyVisible}
+                />
+                {isBodyVisible && (
+                    <div className="assistant-body-enter">
+                        <AssistantBody/>
+                    </div>
+                )}
+            </div>
+            <FloatingTranslation />
+        </>
     );
 }

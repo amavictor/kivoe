@@ -1,15 +1,21 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Monitor, Paperclip, X } from "lucide-react";
-import ReactMarkdown from 'react-markdown';
-import rehypeHighlight from 'rehype-highlight';
-import remarkGfm from 'remark-gfm';
+import { useSelector, useDispatch } from "react-redux";
+import { Monitor, Paperclip, Pause, Podcast } from "lucide-react";
 import { streamQuery } from "../services/edenai-service";
 import { parseAIResponse } from "../utils/responseParser";
-import { Input } from "./input";
 import { Dropdown } from "./dropdown";
-import { SuggestionBar } from "./suggestionBar";
+import { AssistantBodyHeader } from "./assistantBodyHeader";
+import { AssistantTranscript } from "./assitantTranscript";
+import { AssistantSubHeaderContent } from "./assistantSubHeaderContent";
+import { ChatView } from "./chatView";
+import { AssitnatTrackingControl } from "./assitnatTrackingControl";
+import { SignLanguageRecognition } from "./signLanguageRecognition";
+import { setCurrentView } from "../redux/reducers/assistantReducer";
 
 export const AssistantBody = () => {
+    const dispatch = useDispatch();
+    const { currentView, listening } = useSelector((state) => state.assistant);
+
     const [input, setInput] = useState("");
     const [messages, setMessages] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -301,6 +307,29 @@ export const AssistantBody = () => {
         }
     }, [isLoading, useScreenshot, attachedFile, messages, selectedModel, fileInputRef]);
 
+    const handleViewTranscript = () => {
+        dispatch(setCurrentView("transcript"));
+    };
+
+    const ListenMode = () => {
+        return (
+            <div className="w-full flex justify-between items-center">
+                <div className="flex items-center gap-2 assistant-item cursor-pointer hover:opacity-80 transition-opacity">
+                    <Pause size={12} />
+                    <p className="!text-xxs">Kivoe is listening...</p>
+                </div>
+
+                <div
+                    className="flex items-center gap-2 assistant-item cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={handleViewTranscript}
+                >
+                    <p className="!text-xxs">View transcript</p>
+                    <Podcast size={12} />
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div
             className="relative pointer-events-auto"
@@ -308,156 +337,95 @@ export const AssistantBody = () => {
             onMouseLeave={handleMouseLeave}
         >
             <div className="w-full assistant-body !p-4 flex flex-col gap-4">
-                {/* Messages Area */}
-                {
-                    messages.length > 0 ?
-                        <div
-                            className={`w-full overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent assistant-messages-container pointer-events-auto ${messages.length > 0 ? 'assistant-messages-container--has-messages' : ''
-                                }`}
-                        >
-                            {messages.map((msg, idx) => (
-                                <div
-                                    key={idx}
-                                    className={`!mb-4 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}
-                                >
-                                    <div
-                                        className={`inline-block !p-2 rounded-lg max-w-[80%] ${msg.role === 'user'
-                                            ? 'bg-black/20 text-white'
-                                            : msg.isError
-                                                ? 'bg-red-600/20 text-red-400'
-                                                : 'bg-white/10 text-white'
-                                            }`}
-                                    >
-                                        {(msg.hasScreenshot || msg.hasFile) && (
-                                            <div className="text-xs text-white/50 !mb-1 flex items-center gap-1">
-                                                {msg.hasScreenshot && (
-                                                    <>
-                                                        <Monitor size={12} />
-                                                        <span>with screenshot</span>
-                                                    </>
-                                                )}
-                                                {msg.hasFile && (
-                                                    <>
-                                                        <Paperclip size={12} />
-                                                        <span>{msg.fileName}</span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        )}
-                                        {msg.role === 'assistant' ? (
-                                            <div className="prose prose-invert prose-sm max-w-none markdown-viewer !px-3 !py-2">
-                                                <ReactMarkdown rehypePlugins={[rehypeHighlight]} remarkPlugins={[remarkGfm]}>
-                                                    {msg.content}
-                                                </ReactMarkdown>
-                                            </div>
-                                        ) : (
-                                            <p className="text-sm whitespace-pre-wrap !p-2 !text-xxs">{msg.content}</p>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-
-                            {isLoading && (
-                                <div className="!mb-4 text-left">
-                                    <p className="shimmer-text">kivoe is thinking...</p>
-                                </div>
-                            )}
-
-                            <div ref={messagesEndRef} />
-                        </div>
-                        : null
-                }
-
-                {/* Suggestions Bar - appears above input */}
-                <div className="w-full">
-                    {currentSuggestions.length > 0 && (
-                        <>
-                            <p className="!text-xxs !text-white/50 !mb-2">Suggested actions</p>
-                            <div className="w-full pointer-events-auto h-8">
-                                <SuggestionBar
-                                    suggestions={currentSuggestions}
-                                    onSuggestionClick={handleSuggestionClick}
-                                    disabled={isLoading}
-                                />
-                            </div>
-                        </>
-
-                    )}
+                <div className="flex items-center justify-between">
+                    <AssistantBodyHeader>
+                        {listening && <ListenMode />}
+                    </AssistantBodyHeader>
                 </div>
 
-
-                {/* Input Area */}
-                <div className="w-full flex gap-2 pointer-events-auto">
-                    <div className="flex-1 pointer-events-auto">
-                        <Input
-                            name="assistantInput"
-                            placeholder="Ask Kivoe anything..."
-                            disabled={isLoading}
-                            value={input}
-                            onValueChange={(value) => setInput(value)}
-                            onKeyDown={handleKeyDown}
-                            multiline={true}
-                            maxHeight={100}
-                        />
-                    </div>
+                <div
+                    className="w-full transition-all duration-300 ease-in-out"
+                    style={{
+                        opacity: currentView === "chat" ? 1 : 0,
+                        transform: currentView === "chat" ? "translateX(0)" : "translateX(-20px)",
+                        display: currentView === "chat" ? "block" : "none"
+                    }}
+                >
+                    <ChatView
+                        messages={messages}
+                        input={input}
+                        setInput={setInput}
+                        isLoading={isLoading}
+                        currentSuggestions={currentSuggestions}
+                        attachedFile={attachedFile}
+                        handleSubmit={handleSubmit}
+                        handleKeyDown={handleKeyDown}
+                        handleSuggestionClick={handleSuggestionClick}
+                        handleRemoveFile={handleRemoveFile}
+                        messagesEndRef={messagesEndRef}
+                    />
                 </div>
 
-                {/* Attached file indicator */}
-                {attachedFile && (
-                    <div className="w-full flex items-center justify-between bg-white/10 backdrop-blur-md !px-3 !py-2 rounded-lg pointer-events-auto">
-                        <div className="flex items-center gap-2">
-                            <Paperclip size={14} className="text-blue-400" />
-                            <p className="!text-xxs font-medium text-white">{attachedFile.name}</p>
-                        </div>
-                        <div
-                            className="cursor-pointer hover:bg-white/20 rounded p-1 transition-colors"
-                            onClick={handleRemoveFile}
-                        >
-                            <X size={14} className="text-white/70" />
-                        </div>
-                    </div>
-                )}
+                <div
+                    className="w-full transition-all duration-300 ease-in-out"
+                    style={{
+                        opacity: currentView === "transcript" ? 1 : 0,
+                        transform: currentView === "transcript" ? "translateX(0)" : "translateX(-20px)",
+                        display: currentView === "transcript" ? "block" : "none"
+                    }}
+                >
+                    <AssistantTranscript />
+                </div>
+
+                <div
+                    className="w-full transition-all duration-300 ease-in-out flex flex-col gap-4"
+                    style={{
+                        opacity: currentView === "translate" ? 1 : 0,
+                        transform: currentView === "translate" ? "translateX(0)" : "translateX(-20px)",
+                        display: currentView === "translate" ? "flex" : "none"
+                    }}
+                >
+                    <SignLanguageRecognition />
+                    <AssistantSubHeaderContent />
+                    <AssitnatTrackingControl />
+                </div>
             </div>
 
-            {/* Controls: Model Dropdown, Use Screen, Attach File */}
-            <div className="w-full flex items-center justify-center gap-2 !mt-4 pointer-events-auto">
-                {/* Model Dropdown */}
-                <Dropdown
-                    options={modelOptions}
-                    value={selectedModel}
-                    onChange={setSelectedModel}
-                    disabled={isLoading}
-                />
+            {currentView === "chat" && (
+                <div className="w-full flex items-center justify-center gap-2 !mt-4 pointer-events-auto">
+                    <Dropdown
+                        options={modelOptions}
+                        value={selectedModel}
+                        onChange={setSelectedModel}
+                        disabled={isLoading}
+                    />
 
-                {/* Use Screen Toggle */}
-                <div
-                    className="flex items-center gap-2 bg-black/25  backdrop-blur-md !px-3 !py-1.5 rounded-lg cursor-pointer hover:bg-white/20 transition-colors shadow-lg pointer-events-auto"
-                    onClick={toggleScreenCapture}
-                >
-                    <Monitor size={14} className={useScreenshot ? 'text-blue-400' : 'text-white/70'} />
-                    <p className="!text-xxs font-medium text-white">{useScreenshot ? 'Screen enabled' : 'Use screen'}</p>
+                    <div
+                        className="flex items-center gap-2 bg-black/25 backdrop-blur-md !px-3 !py-1.5 rounded-lg cursor-pointer hover:bg-white/20 transition-colors shadow-lg pointer-events-auto"
+                        onClick={toggleScreenCapture}
+                    >
+                        <Monitor size={14} className={useScreenshot ? 'text-blue-400' : 'text-white/70'} />
+                        <p className="!text-xxs font-medium text-white">{useScreenshot ? 'Screen enabled' : 'Use screen'}</p>
+                    </div>
+
+                    <div
+                        className="flex items-center gap-2 bg-black/25 backdrop-blur-md !px-3 !py-1.5 rounded-lg cursor-pointer hover:bg-white/20 transition-colors shadow-lg pointer-events-auto"
+                        onClick={handleFileAttachment}
+                    >
+                        <Paperclip size={14} className={attachedFile ? 'text-blue-400' : 'text-white/70'} />
+                        <p className="!text-xxs font-medium text-white">{attachedFile ? 'File attached' : 'Attach file'}</p>
+                    </div>
+
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        style={{ display: 'none' }}
+                        onChange={handleFileSelect}
+                        title="Only image files are supported (PNG, JPG, GIF, WebP)"
+                    />
                 </div>
-
-                {/* Attach File Button */}
-                <div
-                    className="flex items-center gap-2 bg-black/25 backdrop-blur-md !px-3 !py-1.5 rounded-lg cursor-pointer hover:bg-white/20 transition-colors shadow-lg pointer-events-auto"
-                    onClick={handleFileAttachment}
-                >
-                    <Paperclip size={14} className={attachedFile ? 'text-blue-400' : 'text-white/70'} />
-                    <p className="!text-xxs font-medium text-white">{attachedFile ? 'File attached' : 'Attach file'}</p>
-                </div>
-
-                {/* Hidden file input - only images supported */}
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={handleFileSelect}
-                    title="Only image files are supported (PNG, JPG, GIF, WebP)"
-                />
-            </div>
-
+            )}
         </div>
     );
 };
