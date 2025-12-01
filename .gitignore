@@ -1,0 +1,8 @@
+node_modules
+
+# Large files - too big for GitHub
+src/assets/mesh.gif
+public/models/*.onnx
+public/models/
+dist-react/models/
+*.onnx

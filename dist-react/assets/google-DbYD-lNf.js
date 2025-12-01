@@ -1,0 +1,6 @@
+import{c as o}from"./index-BM6h8klB.js";/**
+ * @license lucide-react v0.548.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const e=[["path",{d:"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7",key:"132q7q"}],["rect",{x:"2",y:"4",width:"20",height:"16",rx:"2",key:"izxlao"}]],a=o("mail",e),c=""+new URL("google-Cff0s4I5.png",import.meta.url).href;export{c as G,a as M};
