@@ -16,6 +16,12 @@ contextBridge.exposeInMainWorld('electron', {
     // Audio transcription
     transcribe: (audioData) => ipcRenderer.invoke('transcribe-audio', audioData),
 
+    // Vosk speech recognition
+    vosk: {
+        getModelInfo: () => ipcRenderer.invoke('vosk:get-model-info'),
+        isModelAvailable: () => ipcRenderer.invoke('vosk:is-model-available'),
+    },
+
     // Assistant window management
     launchAssistant: () => ipcRenderer.invoke('assistant:launch'),
     closeAssistant: () => ipcRenderer.invoke('assistant:close'),

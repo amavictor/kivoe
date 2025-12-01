@@ -5,6 +5,7 @@
 
 import { ipcMain, session, screen, desktopCapturer } from 'electron';
 import { transcribeAudio } from '../utils/audio.js';
+import { getModelInfo, isModelAvailable } from '../services/vosk.js';
 
 /**
  * Register all IPC handlers
@@ -17,6 +18,17 @@ export const registerIPCHandlers = (app, windowManager) => {
     // ====================================
     ipcMain.handle('transcribe-audio', async (event, audioData) => {
         return transcribeAudio(app, audioData);
+    });
+
+    // ====================================
+    // Vosk Speech Recognition
+    // ====================================
+    ipcMain.handle('vosk:get-model-info', async () => {
+        return getModelInfo();
+    });
+
+    ipcMain.handle('vosk:is-model-available', async () => {
+        return isModelAvailable();
     });
 
     // ====================================

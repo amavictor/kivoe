@@ -6,3 +6,6 @@ public/models/*.onnx
 public/models/
 dist-react/models/
 *.onnx
+
+# Vosk models - too large for GitHub
+public/vosk-models/
