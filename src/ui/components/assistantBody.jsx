@@ -11,10 +11,14 @@ import { ChatView } from "./chatView";
 import { AssitnatTrackingControl } from "./assitnatTrackingControl";
 import { SignLanguageRecognition } from "./signLanguageRecognition";
 import { setCurrentView } from "../redux/reducers/assistantReducer";
+import { useDualStreamTranscription } from "../hooks/useDualStreamTranscription";
 
 export const AssistantBody = () => {
     const dispatch = useDispatch();
-    const { currentView, listening } = useSelector((state) => state.assistant);
+    const { currentView, listening, transcriptMessages } = useSelector((state) => state.assistant);
+
+    // Initialize dual-stream transcription hook
+    useDualStreamTranscription();
 
     const [input, setInput] = useState("");
     const [messages, setMessages] = useState([]);
@@ -139,9 +143,20 @@ export const AssistantBody = () => {
                 message: msg.content
             }));
 
+            // Add transcript context if listening
+            let contextMessage = userMessage;
+            if (listening && transcriptMessages.length > 0) {
+                const transcriptContext = transcriptMessages
+                    .filter(msg => !msg.isPartial)
+                    .map(msg => `[${msg.source === 'user' ? 'Me' : 'Interviewer'}]: ${msg.text}`)
+                    .join('\n');
+
+                contextMessage = `I am currently in a meeting. Here is the live transcript:\n\n${transcriptContext}\n\n---\n\nMy question: ${userMessage}`;
+            }
+
             // Get complete response from Eden AI with selected model
             const response = await streamQuery(
-                userMessage,
+                contextMessage,
                 fileToSend,
                 {
                     providers: selectedModel,

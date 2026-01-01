@@ -66,6 +66,15 @@ const initialState = {
       adaptToBackground: false,
     },
   },
+  // Speech-to-Text settings for online call listening
+  speechToText: {
+    model: "vosk", // "vosk" | "eden_ai_nova3" | "eden_ai_openai"
+    language: "en",
+  },
+  // Auto-send translation settings
+  autoSendTranslation: false,
+  // Selected mood for translation
+  translationMood: "neutral", // "neutral" | "happy" | "sad" | "excited" | "calm"
 };
 
 const settingsSlice = createSlice({
@@ -130,6 +139,18 @@ const settingsSlice = createSlice({
         ...payload,
       };
     },
+    updateSpeechToText: (state, { payload }) => {
+      state.speechToText = {
+        ...state.speechToText,
+        ...payload,
+      };
+    },
+    setAutoSendTranslation: (state, { payload }) => {
+      state.autoSendTranslation = payload;
+    },
+    setTranslationMood: (state, { payload }) => {
+      state.translationMood = payload;
+    },
   },
 });
 
@@ -143,7 +164,10 @@ export const {
   updateVideoAccessibility,
   updateGestureRecognition,
   updateVisibility,
-  updateVisibilityAutoAdjust
+  updateVisibilityAutoAdjust,
+  updateSpeechToText,
+  setAutoSendTranslation,
+  setTranslationMood
 } = settingsSlice.actions;
 const settingsReducer = settingsSlice.reducer;
 export default settingsReducer;

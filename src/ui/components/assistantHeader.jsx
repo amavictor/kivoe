@@ -72,7 +72,7 @@ export const AssistantHeader = ({ onDragStart, onToggleBody, isBodyVisible }) =>
                         <p className="!text-xxs">Listen</p>
                         <div>
                             {listening ? (
-                                <Square size={16} color="white" />
+                                <Square size={16} fill="white" />
                             ) : (
                                 <AudioLines size={16} color="white" />
                             )}

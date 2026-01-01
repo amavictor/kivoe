@@ -62,6 +62,7 @@ export class WindowManager {
 
         // Apply glass effect and styling
         this._applyMainWindowStyling(licenseCode);
+        // this.mainWindow.setContentProtection(true)
 
         return this.mainWindow;
     }
@@ -122,6 +123,8 @@ export class WindowManager {
                 console.log('[WindowManager] Assistant window closed');
                 this.assistantWindow = null;
             });
+
+            // this.assistantWindow.setContentProtection(true);
 
             return { success: true };
         } catch (error) {

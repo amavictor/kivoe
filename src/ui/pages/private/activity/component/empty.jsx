@@ -3,7 +3,7 @@ import Meeting from "../../../../../assets/meeting.png";
 
 
 
-export const Empty = () => {
+export const Empty = ({ onCreateMeeting, onJoinMeeting, onViewActivities }) => {
     return (
         <div className="w-full h-full flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
@@ -14,8 +14,9 @@ export const Empty = () => {
                 </div>
 
                 <div className="flex flex-col items-center gap-4 !mt-5">
-                    <Button>Create Meeting Link</Button>
-                    <AltButton>Enter a Code or Link</AltButton>
+                    <Button onClick={onCreateMeeting}>Create Meeting Link</Button>
+                    <AltButton onClick={onJoinMeeting}>Enter a Code or Link</AltButton>
+                    <AltButton onClick={onViewActivities}>View Activities</AltButton>
                 </div>
             </div>
         </div>

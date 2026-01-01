@@ -11,6 +11,7 @@ import {
     setShowCameraPreview
 } from "../redux/reducers/assistantReducer";
 import { drawRect, basicLabelMap } from "../utils";
+import { webSocketService } from "../services/webSocketService";
 
 const MODEL_URL = 'https://kivoe-sign-model.s3.eu-gb.cloud-object-storage.appdomain.cloud/model.json';
 const CONFIDENCE_THRESHOLD = 0.75;
@@ -18,6 +19,7 @@ const CONFIDENCE_THRESHOLD = 0.75;
 export const SignLanguageRecognition = () => {
     const dispatch = useDispatch();
     const { currentView, showCameraPreview } = useSelector((state) => state.assistant);
+    const { translationMood } = useSelector((state) => state.settings);
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
@@ -76,9 +78,17 @@ export const SignLanguageRecognition = () => {
                 }
             }
 
+            // Update signing active state based on real-time detections
+            dispatch(setSigningActive(detectedSigns.length > 0));
+
             if (detectedSigns.length > 0) {
                 const newWord = detectedSigns[0];
                 dispatch(appendTranslationText(newWord));
+
+                // Send translation to other meeting participants via WebSocket
+                if (webSocketService.isConnected()) {
+                    webSocketService.sendTranslation(newWord, Math.round(maxScore * 100), translationMood || 'neutral');
+                }
             }
 
             const ctx = canvasElement.getContext("2d");
@@ -96,7 +106,7 @@ export const SignLanguageRecognition = () => {
         }
 
         animationFrameRef.current = requestAnimationFrame(detect);
-    }, [dispatch]);
+    }, [dispatch, translationMood]);
 
     const startCamera = useCallback(async () => {
         try {
@@ -128,6 +138,21 @@ export const SignLanguageRecognition = () => {
         dispatch(setHandTrackingActive(false));
         dispatch(setSigningActive(false));
     }, [dispatch]);
+
+    // Set up WebSocket listeners for incoming translations
+    useEffect(() => {
+        const handleIncomingTranslation = (data) => {
+            console.log('[SLR] Received translation from remote user:', data);
+            // You could display this in a separate UI area for remote user's signs
+            // For now, just log it - implement UI as needed
+        };
+
+        webSocketService.onTranslationReceived = handleIncomingTranslation;
+
+        return () => {
+            webSocketService.onTranslationReceived = null;
+        };
+    }, []);
 
     useEffect(() => {
         if (currentView !== "translate") {

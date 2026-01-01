@@ -69,6 +69,74 @@ class VoskService {
     }
 
     /**
+     * Load Vosk model (for dual-stream use)
+     * @param {string} modelUrl - URL to the Vosk model
+     * @param {Function} onProgress - Progress callback (progress: 0-100)
+     */
+    async loadModel(modelUrl = '/vosk-models/vosk-model-small-en-us-0.15.tar.gz', onProgress = null) {
+        try {
+            // Check if model is already loaded
+            if (this.isModelLoaded(modelUrl)) {
+                console.log('[VoskService] Model already loaded from cache');
+                if (onProgress) {
+                    onProgress(100, 'Using cached model');
+                }
+                return { success: true, cached: true };
+            }
+
+            console.log('[VoskService] Loading model from:', modelUrl);
+            this.onProgressCallback = onProgress;
+
+            // Report initial progress
+            if (this.onProgressCallback) {
+                this.onProgressCallback(0, 'Loading model (cached if available)...');
+            }
+
+            // Load the model - vosk-browser uses IndexedDB cache automatically
+            this.model = await createModel(modelUrl);
+            this.currentModelUrl = modelUrl;
+
+            if (this.onProgressCallback) {
+                this.onProgressCallback(100, 'Model loaded');
+            }
+
+            console.log('[VoskService] Model loaded successfully');
+
+            // Save model info to localStorage for tracking
+            this.saveCachedModelInfo(modelUrl);
+
+            return { success: true, cached: false };
+        } catch (error) {
+            console.error('[VoskService] Model loading error:', error);
+            if (this.onErrorCallback) {
+                this.onErrorCallback(error);
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * Create a new recognizer instance (for dual-stream use)
+     * @param {number} sampleRate - Sample rate (default: 16000)
+     * @returns {Object} Recognizer instance
+     */
+    async createRecognizer(sampleRate = 16000) {
+        if (!this.model) {
+            throw new Error('Model not loaded. Call loadModel() first.');
+        }
+
+        try {
+            console.log('[VoskService] Creating recognizer with sample rate:', sampleRate);
+            const recognizer = new this.model.KaldiRecognizer(sampleRate);
+            recognizer.setWords(true);
+            return recognizer;
+        } catch (error) {
+            console.error('[VoskService] Error creating recognizer:', error);
+            throw error;
+        }
+    }
+
+    /**
      * Initialize Vosk model
      * @param {string} modelUrl - URL to the Vosk model
      * @param {Function} onProgress - Progress callback (progress: 0-100)

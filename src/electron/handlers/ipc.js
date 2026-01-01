@@ -105,4 +105,28 @@ export const registerIPCHandlers = (app, windowManager) => {
             throw error;
         }
     });
+
+    // ====================================
+    // System Audio Capture
+    // ====================================
+    ipcMain.handle('capture-system-audio', async () => {
+        try {
+            const sources = await desktopCapturer.getSources({
+                types: ['screen'],
+                fetchWindowIcons: false
+            });
+
+            // Return the first screen source ID
+            // This will allow the renderer to capture system audio
+            if (sources.length === 0) {
+                throw new Error('No screen sources available for audio capture');
+            }
+
+            console.log('[IPC] System audio source ID:', sources[0].id);
+            return sources[0].id;
+        } catch (error) {
+            console.error('[IPC] System audio capture error:', error);
+            throw error;
+        }
+    });
 };

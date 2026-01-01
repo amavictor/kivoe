@@ -1,9 +1,34 @@
 import { useState, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Button, Input, WakePhraseTester } from "../../../components";
-import { Play } from "lucide-react";
+import { Play, Mic, Cloud, Cpu } from "lucide-react";
 import { VOICES, playVoicePreview } from "../../../services/ttsService";
-import { setSettings } from "../../../redux/reducers/settingsReducer";
+import { setSettings, updateSpeechToText } from "../../../redux/reducers/settingsReducer";
+
+// Speech-to-Text model options
+const STT_MODELS = [
+    {
+        id: 'vosk',
+        name: 'Vosk (Offline)',
+        description: 'Local processing, works without internet',
+        icon: Cpu,
+        isOnline: false,
+    },
+    {
+        id: 'eden_ai_nova3',
+        name: 'Nova 3 (Deepgram)',
+        description: 'High accuracy, real-time cloud processing',
+        icon: Cloud,
+        isOnline: true,
+    },
+    {
+        id: 'eden_ai_openai',
+        name: 'OpenAI Whisper',
+        description: 'State-of-the-art speech recognition',
+        icon: Cloud,
+        isOnline: true,
+    },
+];
 
 const wakePhrases = [
     "Hey Kivoe",
@@ -22,6 +47,7 @@ const PersonalizedVoice = () => {
     const [selectedWakePhrase, setSelectedWakePhrase] = useState(settings?.wakePhrase || null);
     const [spokenWakePhrase, setSpokenWakePhrase] = useState(settings?.spokenWakePhrase || "");
     const [playingVoiceId, setPlayingVoiceId] = useState(null);
+    const [selectedSttModel, setSelectedSttModel] = useState(settings?.speechToText?.model || 'vosk');
 
     // Sync local state with Redux on mount
     useEffect(() => {
@@ -30,6 +56,7 @@ const PersonalizedVoice = () => {
             setCustomWakePhrase(settings.customWakePhrase || "");
             setSelectedWakePhrase(settings.wakePhrase || null);
             setSpokenWakePhrase(settings.spokenWakePhrase || "");
+            setSelectedSttModel(settings.speechToText?.model || 'vosk');
         }
     }, [settings]);
 
@@ -139,6 +166,12 @@ const PersonalizedVoice = () => {
         }
     };
 
+    const handleSttModelSelect = (model) => {
+        setSelectedSttModel(model.id);
+        dispatch(updateSpeechToText({ model: model.id }));
+        console.log('[Settings] STT model selected:', model.id);
+    };
+
     return (
         <div>
             <p className="text-xxs text-text">Kivoe AI Assistant - Keyboard shortcuts: Ctrl+K (Activate) | Ctrl+H (Hide/Show) | Esc (Cancel)</p>
@@ -228,6 +261,65 @@ const PersonalizedVoice = () => {
                         </div>
                     ))}
                 </div>
+            </section>
+
+            {/* Speech-to-Text Model Selection */}
+            <section className="bg-main-gray w-full !mt-4 h-fit rounded-xl flex flex-col gap-2 !p-4">
+                <div className="w-full">
+                    <h6 className="text-sm font-bold !mb-1">Speech-to-Text Model</h6>
+                    <p className="text-xxs text-text">Select the model for online call listening and transcription</p>
+                </div>
+
+                <div className="w-full flex flex-col !mt-3 gap-3">
+                    {STT_MODELS.map((model) => {
+                        const IconComponent = model.icon;
+                        return (
+                            <div
+                                key={model.id}
+                                onClick={() => handleSttModelSelect(model)}
+                                className={`
+                                    w-full rounded-xl !p-3 bg-main-gray cursor-pointer transition-all duration-300 ease-in-out
+                                    flex items-center justify-between gap-3
+                                    ${selectedSttModel === model.id
+                                        ? '!bg-primary'
+                                        : 'bg-main-gray border border-border hover:bg-primary'
+                                    }
+                                `}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className={`
+                                        w-10 h-10 rounded-full flex items-center justify-center
+                                        ${selectedSttModel === model.id
+                                            ? 'bg-white/20'
+                                            : 'bg-white/10'
+                                        }
+                                    `}>
+                                        <IconComponent size={18} className="text-white" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="font-semibold text-white">{model.name}</p>
+                                        <p className="!text-xxs text-white/60">{model.description}</p>
+                                    </div>
+                                </div>
+
+                                {model.isOnline && (
+                                    <div className="!px-2 !py-1 bg-blue-500/20 rounded">
+                                        <p className="!text-xxs text-blue-400">Online</p>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {selectedSttModel !== 'vosk' && (
+                    <div className="!mt-2 !p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                        <p className="!text-xxs text-yellow-400">
+                            Online models require an internet connection and may have slight latency.
+                            They offer higher accuracy for noisy environments.
+                        </p>
+                    </div>
+                )}
             </section>
 
         </div>

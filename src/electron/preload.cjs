@@ -32,4 +32,7 @@ contextBridge.exposeInMainWorld('electron', {
 
     // Screen capture
     captureScreen: () => ipcRenderer.invoke('capture-screen'),
+
+    // System audio capture
+    captureSystemAudio: () => ipcRenderer.invoke('capture-system-audio'),
 });

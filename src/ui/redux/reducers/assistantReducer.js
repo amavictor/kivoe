@@ -8,8 +8,20 @@ const initialState = {
     translationText: "",
     accuracy: 0,
     showFloatingTranslation: false,
+    showListenerTranslation: false, // For listener/interviewer view
+    isListenerMode: false, // True when user joined as listener (not host)
     currentView: "chat", // chat, transcript, translate
     showCameraPreview: false,
+    transcriptMessages: [],
+    isTranscribing: false,
+    transcriptionStatus: 'idle', // idle, loading_model, starting_mic, starting_system_audio, initializing_audio, active, stopped, error
+    // Received translation (from WebSocket, for listener mode)
+    receivedTranslation: {
+        text: "",
+        accuracy: 0,
+        mood: "neutral",
+        timestamp: null
+    }
 }
 
 const assitantSlice = createSlice({
@@ -66,6 +78,64 @@ const assitantSlice = createSlice({
         setShowCameraPreview: (state, action) => {
             state.showCameraPreview = action.payload;
         },
+        addTranscriptMessage: (state, action) => {
+            // action.payload: { source: 'user'|'companion', text: string, timestamp: number, isPartial: boolean }
+            const { source, text, timestamp, isPartial } = action.payload;
+
+            if (isPartial) {
+                // Update the last message if it's from the same source and is partial
+                const lastMessage = state.transcriptMessages[state.transcriptMessages.length - 1];
+                if (lastMessage && lastMessage.source === source && lastMessage.isPartial) {
+                    lastMessage.text = text;
+                    lastMessage.timestamp = timestamp;
+                } else {
+                    // Create new partial message
+                    state.transcriptMessages.push({ source, text, timestamp, isPartial: true });
+                }
+            } else {
+                // Finalized message - check if we should update existing partial or create new
+                const lastMessage = state.transcriptMessages[state.transcriptMessages.length - 1];
+                if (lastMessage && lastMessage.source === source && lastMessage.isPartial) {
+                    // Update existing partial message
+                    lastMessage.text = text;
+                    lastMessage.timestamp = timestamp;
+                    lastMessage.isPartial = false;
+                } else {
+                    // Create new finalized message
+                    state.transcriptMessages.push({ source, text, timestamp, isPartial: false });
+                }
+            }
+        },
+        clearTranscript: (state) => {
+            state.transcriptMessages = [];
+        },
+        setIsTranscribing: (state, action) => {
+            state.isTranscribing = action.payload;
+        },
+        setTranscriptionStatus: (state, action) => {
+            state.transcriptionStatus = action.payload;
+        },
+        setShowListenerTranslation: (state, action) => {
+            state.showListenerTranslation = action.payload;
+        },
+        setIsListenerMode: (state, action) => {
+            state.isListenerMode = action.payload;
+        },
+        setReceivedTranslation: (state, action) => {
+            state.receivedTranslation = {
+                ...state.receivedTranslation,
+                ...action.payload,
+                timestamp: Date.now()
+            };
+        },
+        clearReceivedTranslation: (state) => {
+            state.receivedTranslation = {
+                text: "",
+                accuracy: 0,
+                mood: "neutral",
+                timestamp: null
+            };
+        },
     },
 })
 
@@ -80,7 +150,15 @@ export const {
     setAccuracy,
     setShowFloatingTranslation,
     setCurrentView,
-    setShowCameraPreview
+    setShowCameraPreview,
+    addTranscriptMessage,
+    clearTranscript,
+    setIsTranscribing,
+    setTranscriptionStatus,
+    setShowListenerTranslation,
+    setIsListenerMode,
+    setReceivedTranslation,
+    clearReceivedTranslation
 } = assitantSlice.actions;
 
 const assistantReducer = assitantSlice.reducer;
