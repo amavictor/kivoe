@@ -1,19 +1,6 @@
 import { EDENAI_ENDPOINTS } from '../utils/urls';
 import { getEdenAIToken } from '../utils/edenaiToken';
 
-/**
- * Eden AI Aggregator Service
- * Secure implementation for multi-model AI interactions
- * Chat endpoints use JSON with base64-encoded files
- */
-
-/**
- * Send a text + image query to Eden AI
- * @param {string} text - The user's text prompt
- * @param {string} imageBase64 - Base64 encoded screenshot (optional)
- * @param {Object} options - Additional options
- * @returns {Promise} API response
- */
 export const sendQuery = async (text, imageBase64 = null, options = {}) => {
     const token = getEdenAIToken();
 
@@ -28,7 +15,6 @@ export const sendQuery = async (text, imageBase64 = null, options = {}) => {
         previousHistory = [],
     } = options;
 
-    // Build JSON params
     const params = {
         providers: providers,
         text: text,
@@ -38,7 +24,6 @@ export const sendQuery = async (text, imageBase64 = null, options = {}) => {
         max_tokens: maxTokens,
     };
 
-    // Add file as base64 string if provided
     if (imageBase64) {
         params.file = imageBase64;
     }
@@ -65,14 +50,6 @@ export const sendQuery = async (text, imageBase64 = null, options = {}) => {
     }
 };
 
-/**
- * Query Eden AI (returns complete response)
- * Note: Eden AI doesn't actually stream token-by-token, it returns the complete response at once
- * @param {string} text - The user's text prompt
- * @param {File|string} file - File object or base64 encoded screenshot (optional)
- * @param {Object} options - Additional options
- * @returns {Promise<string>} The complete response text
- */
 export const streamQuery = async (text, file = null, options = {}) => {
     const token = getEdenAIToken();
 
@@ -92,24 +69,19 @@ export const streamQuery = async (text, file = null, options = {}) => {
         let endpoint;
 
         if (file) {
-            // Always use multimodal endpoint when file is present
             endpoint = EDENAI_ENDPOINTS.MULTIMODAL_CHAT;
 
-            // Check if file is a File object or base64 string
             const isFileObject = file instanceof File;
 
             if (isFileObject) {
-                // Validate file type - only images are supported
                 const mimeType = file.type;
                 if (!mimeType || !mimeType.startsWith('image/')) {
                     throw new Error('Only image files are supported (PNG, JPG, GIF, WebP). PDF and document support is not available for multimodal chat.');
                 }
 
-                // Convert File object to base64
                 const base64Data = await new Promise((resolve, reject) => {
                     const reader = new FileReader();
                     reader.onloadend = () => {
-                        // Strip the data URL prefix to get pure base64
                         const result = reader.result.split(',')[1];
                         resolve(result);
                     };
@@ -117,7 +89,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     reader.readAsDataURL(file);
                 });
 
-                // Build multimodal message content according to Eden AI format
                 const contentArray = [
                     {
                         type: 'text',
@@ -134,10 +105,8 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     }
                 ];
 
-                // Build messages array with history
                 const messages = [];
 
-                // Add previous history (if any)
                 if (previousHistory && previousHistory.length > 0) {
                     previousHistory.forEach(msg => {
                         messages.push({
@@ -154,14 +123,13 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     });
                 }
 
-                // Add current user message with file
                 messages.push({
                     role: 'user',
                     content: contentArray
                 });
 
                 const params = {
-                    providers: [providers], // Must be array
+                    providers: [providers],
                     messages: messages,
                     chatbot_global_action: 'You are Kivoe, a helpful AI assistant with vision capabilities. You help users with their questions based on both text and visual context. IMPORTANT: After your response, add the separator "//////JSON" on a new line, followed by a JSON object with at least 2 suggested follow-up actions. Format: [your normal response]\n//////JSON\n{"suggestions": [{"id": "unique_id", "label": "Short action label", "action": "followup_query", "payload": {"query": "the follow-up question"}}]}. Action types: followup_query (sends a new query), open_app (opens an application), run_command (runs a system command). Everything after //////JSON will not be displayed to the user.',
                     temperature: temperature,
@@ -172,7 +140,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     show_original_response: false,
                 };
 
-                // Debug logging
                 console.log('Eden AI Request (File upload):', {
                     endpoint,
                     fileName: file.name,
@@ -192,7 +159,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     body: JSON.stringify(params),
                 });
             } else {
-                // Use JSON with base64 for screenshots
                 const mimeType = file.split(';')[0].split(':')[1];
                 const isImage = mimeType && mimeType.startsWith('image/');
 
@@ -200,12 +166,8 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     throw new Error('Screenshot must be an image format.');
                 }
 
-                // Strip the data URL prefix to get pure base64
-                // From: "data:image/png;base64,iVBORw0K..."
-                // To: "iVBORw0K..."
                 const base64Data = file.split(',')[1];
 
-                // Build multimodal message content according to Eden AI format
                 const contentArray = [
                     {
                         type: 'text',
@@ -222,10 +184,8 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     }
                 ];
 
-                // Build messages array with history
                 const messages = [];
 
-                // Add previous history (if any)
                 if (previousHistory && previousHistory.length > 0) {
                     previousHistory.forEach(msg => {
                         messages.push({
@@ -242,14 +202,13 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     });
                 }
 
-                // Add current user message with image
                 messages.push({
                     role: 'user',
                     content: contentArray
                 });
 
                 const params = {
-                    providers: [providers], // Must be array
+                    providers: [providers],
                     messages: messages,
                     chatbot_global_action: 'You are Kivoe, a helpful AI assistant with vision capabilities. You help users with their questions based on both text and visual context. IMPORTANT: After your response, add the separator "//////JSON" on a new line, followed by a JSON object with at least 2 suggested follow-up actions. Format: [your normal response]\n//////JSON\n{"suggestions": [{"id": "unique_id", "label": "Short action label", "action": "followup_query", "payload": {"query": "the follow-up question"}}]}. Action types: followup_query (sends a new query), open_app (opens an application), run_command (runs a system command). Everything after //////JSON will not be displayed to the user.',
                     temperature: temperature,
@@ -260,7 +219,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
                     show_original_response: false,
                 };
 
-                // Debug logging
                 console.log('Eden AI Request (JSON/base64):', {
                     endpoint,
                     hasScreenshot: true,
@@ -281,7 +239,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
                 });
             }
         } else {
-            // Use text chat endpoint for text-only
             endpoint = EDENAI_ENDPOINTS.TEXT_CHAT;
 
             const params = {
@@ -293,7 +250,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
                 max_tokens: maxTokens,
             };
 
-            // Debug logging
             console.log('Eden AI Request (text-only):', {
                 endpoint,
                 provider: providers,
@@ -311,7 +267,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
         }
 
         if (!response.ok) {
-            // Try to parse as JSON first, fallback to text if it fails
             const contentType = response.headers.get('content-type');
             let errorMessage;
 
@@ -331,8 +286,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
 
         console.log('Eden AI Response:', data);
 
-        // Extract response (both endpoints use response_as_dict format)
-        // Response format: { "provider/model": { "status": "success", "generated_text": "...", ... } }
         const providerKey = Object.keys(data)[0];
         const providerData = data[providerKey];
 
@@ -340,7 +293,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
             return providerData.generated_text;
         }
 
-        // If provider failed, throw error with details
         if (providerData?.status === 'fail') {
             const errorMsg = providerData?.error?.message || 'Provider request failed';
             throw new Error(`Eden AI provider error: ${errorMsg}`);
@@ -353,10 +305,6 @@ export const streamQuery = async (text, file = null, options = {}) => {
     }
 };
 
-/**
- * Get available providers from Eden AI
- * @returns {Promise} List of available AI providers
- */
 export const getAvailableProviders = async () => {
     const token = getEdenAIToken();
 
@@ -384,24 +332,17 @@ export const getAvailableProviders = async () => {
     }
 };
 
-/**
- * Validate screenshot before sending to API
- * @param {string} base64Image - Base64 encoded image
- * @returns {boolean} Whether the image is valid
- */
 export const validateScreenshot = (base64Image) => {
     if (!base64Image) return false;
 
-    // Check if it's a valid base64 string
     const base64Regex = /^data:image\/(png|jpeg|jpg|gif|webp);base64,/;
     if (!base64Regex.test(base64Image)) {
         console.error('Invalid image format. Must be base64 encoded image.');
         return false;
     }
 
-    // Check size (max 10MB for safety)
     const sizeInBytes = (base64Image.length * 3) / 4;
-    const maxSizeInBytes = 10 * 1024 * 1024; // 10MB
+    const maxSizeInBytes = 10 * 1024 * 1024;
 
     if (sizeInBytes > maxSizeInBytes) {
         console.error('Image too large. Must be less than 10MB.');

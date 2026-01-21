@@ -1,8 +1,3 @@
-/**
- * Vosk Audio Worklet Processor
- * Processes audio data for Vosk speech recognition
- */
-
 class VoskAudioProcessor extends AudioWorkletProcessor {
     constructor() {
         super();
@@ -20,9 +15,7 @@ class VoskAudioProcessor extends AudioWorkletProcessor {
             for (let i = 0; i < channelData.length; i++) {
                 this.buffer[this.bufferIndex++] = channelData[i];
 
-                // When buffer is full, send it to main thread
                 if (this.bufferIndex >= this.bufferSize) {
-                    // Convert Float32Array to Int16Array (Vosk expects 16-bit PCM)
                     const int16Buffer = new Int16Array(this.bufferSize);
                     for (let j = 0; j < this.bufferSize; j++) {
                         const s = Math.max(-1, Math.min(1, this.buffer[j]));
@@ -35,7 +28,7 @@ class VoskAudioProcessor extends AudioWorkletProcessor {
             }
         }
 
-        return true; // Keep processor alive
+        return true;
     }
 }
 

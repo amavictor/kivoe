@@ -44,7 +44,6 @@ export const Input = ({
     const [isFocused, setIsFocused] = useState(false);
     const [shortcutSequence, setShortcutSequence] = useState([]);
 
-    // Auto-resize textarea
     useEffect(() => {
         if (multiline && ref.current) {
             const textarea = ref.current;
@@ -139,9 +138,6 @@ export const Input = ({
         }
         e.preventDefault();
         e.stopPropagation();
-
-        // Don't remove keys from sequence while focused - let them persist
-        // Only clear on blur (handled in handleBlur)
 
         inputProps.onKeyUp?.(e);
     };

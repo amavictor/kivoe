@@ -7,7 +7,6 @@ class WebSocketService {
         this.maxReconnectAttempts = 5;
         this.reconnectDelay = 1000;
 
-        // Callbacks
         this.onOpen = null;
         this.onClose = null;
         this.onError = null;
@@ -29,7 +28,6 @@ class WebSocketService {
 
         return new Promise((resolve, reject) => {
             try {
-                // Use wss:// for production, ws://localhost for development
                 const wsUrl = import.meta.env.DEV
                     ? `ws://localhost:3001/meeting/${meetingId}`
                     : `wss://your-server.com/meeting/${meetingId}`;
@@ -40,7 +38,6 @@ class WebSocketService {
                     console.log('[WebSocket] Connected to meeting:', meetingId);
                     this.reconnectAttempts = 0;
 
-                    // Send join message
                     this.send({
                         type: 'join',
                         meetingId,
@@ -82,7 +79,6 @@ class WebSocketService {
 
     disconnect() {
         if (this.ws) {
-            // Send leave message before closing
             this.send({
                 type: 'leave',
                 meetingId: this.meetingId,
@@ -116,10 +112,6 @@ class WebSocketService {
         });
     }
 
-    /**
-     * Send voice audio data (base64) to other participants
-     * This allows listeners to play the voice without generating it themselves
-     */
     sendVoiceAudio(audioBase64, text) {
         this.send({
             type: 'voice_audio',
@@ -207,10 +199,8 @@ class WebSocketService {
     }
 }
 
-// Export singleton instance
 export const webSocketService = new WebSocketService();
 
-// Utility function to generate meeting IDs
 export const generateMeetingId = () => {
     const chars = 'abcdefghijklmnopqrstuvwxyz';
     const generatePart = (length) => {

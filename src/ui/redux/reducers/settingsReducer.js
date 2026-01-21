@@ -1,6 +1,9 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
+  voiceId: null,
+  voiceName: null,
+  voiceDescription: null,
   shortcuts: {
     coreNavigation: {
       activateKivoe: "Cmd + K",
@@ -26,8 +29,8 @@ const initialState = {
   },
   autoLaunch: {
     enabled: false,
-    launchMode: "full", // "full" | "background" | "minimized"
-    startupDelay: "15", // "15" | "30" | "60" | "120" (in seconds)
+    launchMode: "full",
+    startupDelay: "15",
   },
   autoSend: {
     enabled: false,
@@ -59,22 +62,19 @@ const initialState = {
   },
   visibility: {
     opacity: 100,
-    transitionSpeed: "smooth", // "instant" | "smooth" | "slow"
+    transitionSpeed: "smooth",
     autoAdjust: {
       decreaseOnInactivity: false,
       fullOpacityOnHover: false,
       adaptToBackground: false,
     },
   },
-  // Speech-to-Text settings for online call listening
   speechToText: {
-    model: "vosk", // "vosk" | "eden_ai_nova3" | "eden_ai_openai"
+    model: "vosk",
     language: "en",
   },
-  // Auto-send translation settings
   autoSendTranslation: false,
-  // Selected mood for translation
-  translationMood: "neutral", // "neutral" | "happy" | "sad" | "excited" | "calm"
+  translationMood: "neutral",
 };
 
 const settingsSlice = createSlice({

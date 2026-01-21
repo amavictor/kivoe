@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { Suspense } from "react";
 import { authRoutes } from "./authRouteData";
 import { AuthLayout } from "../layout";
@@ -25,4 +24,3 @@ export const AuthRoutes = () => {
       </Routes>
     );
   };
-  

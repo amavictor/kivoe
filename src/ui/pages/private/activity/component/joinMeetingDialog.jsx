@@ -8,7 +8,6 @@ export const JoinMeetingDialog = ({ isOpen, onClose, onJoinMeeting }) => {
     const [error, setError] = useState("");
 
     const extractMeetingId = (input) => {
-        // Remove whitespace
         const cleaned = input.trim();
 
         // If it's a full URL like "kivoe.meet/xxx-xxxx-xxx"
@@ -33,7 +32,7 @@ export const JoinMeetingDialog = ({ isOpen, onClose, onJoinMeeting }) => {
             return;
         }
 
-        onJoinMeeting(meetingId, false); // false = not host
+        onJoinMeeting(meetingId, false);
         onClose();
         setMeetingInput("");
         setError("");

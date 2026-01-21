@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars */
-
 import { mainRoutes } from "./mainRouteData";
 import { MainLayout } from "../layout";
 import { Suspense } from "react";
@@ -26,4 +24,3 @@ export const MainRoutes = () => {
       </Routes>
     );
   };
-  

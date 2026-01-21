@@ -16,14 +16,12 @@ export const Assistant = () => {
     const [isInactive, setIsInactive] = useState(false);
     const inactivityTimerRef = useRef(null);
 
-    // Get visibility settings from Redux
     const visibility = useSelector((state) => state.settings.visibility);
 
     const handleToggleBody = useCallback(() => {
         setIsBodyVisible(prev => !prev);
     }, []);
 
-    // Reset inactivity timer on user interaction
     const resetInactivityTimer = useCallback(() => {
         setIsInactive(false);
 
@@ -34,40 +32,34 @@ export const Assistant = () => {
         if (visibility?.autoAdjust?.decreaseOnInactivity) {
             inactivityTimerRef.current = setTimeout(() => {
                 setIsInactive(true);
-            }, 5000); // 5 seconds
+            }, 5000);
         }
     }, [visibility?.autoAdjust?.decreaseOnInactivity]);
 
-    // Handle mouse enter
     const handleMouseEnter = useCallback(() => {
         setIsHovered(true);
         resetInactivityTimer();
     }, [resetInactivityTimer]);
 
-    // Handle mouse leave
     const handleMouseLeave = useCallback(() => {
         setIsHovered(false);
         resetInactivityTimer();
     }, [resetInactivityTimer]);
 
-    // Calculate current opacity based on settings and state
     const getCurrentOpacity = useCallback(() => {
         const baseOpacity = visibility?.opacity ?? 100;
 
-        // Full opacity on hover if enabled
         if (visibility?.autoAdjust?.fullOpacityOnHover && isHovered) {
             return 100;
         }
 
-        // Decreased opacity on inactivity if enabled
         if (visibility?.autoAdjust?.decreaseOnInactivity && isInactive) {
-            return Math.max(20, baseOpacity * 0.3); // Reduce to 30% with minimum of 20%
+            return Math.max(20, baseOpacity * 0.3);
         }
 
         return baseOpacity;
     }, [visibility?.opacity, visibility?.autoAdjust?.fullOpacityOnHover, visibility?.autoAdjust?.decreaseOnInactivity, isHovered, isInactive]);
 
-    // Get transition duration based on settings
     const getTransitionDuration = useCallback(() => {
         switch (visibility?.transitionSpeed) {
             case 'instant':
@@ -93,7 +85,6 @@ export const Assistant = () => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    // Start inactivity timer on mount
     useEffect(() => {
         resetInactivityTimer();
         return () => {
@@ -113,7 +104,7 @@ export const Assistant = () => {
                 style={{
                     left: `${position.x}px`,
                     top: `${position.y}px`,
-                    cursor: isDragging ? 'grabbing' : 'default',
+                    cursor: 'default',
                     opacity: currentOpacity / 100,
                     transition: `opacity ${transitionDuration}`
                 }}

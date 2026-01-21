@@ -8,14 +8,13 @@ const initialState = {
     translationText: "",
     accuracy: 0,
     showFloatingTranslation: false,
-    showListenerTranslation: false, // For listener/interviewer view
-    isListenerMode: false, // True when user joined as listener (not host)
-    currentView: "chat", // chat, transcript, translate
+    showListenerTranslation: false,
+    isListenerMode: false,
+    currentView: "chat",
     showCameraPreview: false,
     transcriptMessages: [],
     isTranscribing: false,
-    transcriptionStatus: 'idle', // idle, loading_model, starting_mic, starting_system_audio, initializing_audio, active, stopped, error
-    // Received translation (from WebSocket, for listener mode)
+    transcriptionStatus: 'idle',
     receivedTranslation: {
         text: "",
         accuracy: 0,
@@ -79,29 +78,23 @@ const assitantSlice = createSlice({
             state.showCameraPreview = action.payload;
         },
         addTranscriptMessage: (state, action) => {
-            // action.payload: { source: 'user'|'companion', text: string, timestamp: number, isPartial: boolean }
             const { source, text, timestamp, isPartial } = action.payload;
 
             if (isPartial) {
-                // Update the last message if it's from the same source and is partial
                 const lastMessage = state.transcriptMessages[state.transcriptMessages.length - 1];
                 if (lastMessage && lastMessage.source === source && lastMessage.isPartial) {
                     lastMessage.text = text;
                     lastMessage.timestamp = timestamp;
                 } else {
-                    // Create new partial message
                     state.transcriptMessages.push({ source, text, timestamp, isPartial: true });
                 }
             } else {
-                // Finalized message - check if we should update existing partial or create new
                 const lastMessage = state.transcriptMessages[state.transcriptMessages.length - 1];
                 if (lastMessage && lastMessage.source === source && lastMessage.isPartial) {
-                    // Update existing partial message
                     lastMessage.text = text;
                     lastMessage.timestamp = timestamp;
                     lastMessage.isPartial = false;
                 } else {
-                    // Create new finalized message
                     state.transcriptMessages.push({ source, text, timestamp, isPartial: false });
                 }
             }

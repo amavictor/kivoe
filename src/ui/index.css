@@ -341,9 +341,9 @@ body.app-out-of-focus button {
 }
 
 .assistant-messages-container {
-  max-height: 50vh;
+  max-height: 60vh;
   min-height: 0;
-  height: 20vh !important;
+  height: 35vh !important;
 
 }
 
@@ -507,7 +507,6 @@ body.app-out-of-focus button {
 
 
 .drag-handle {
-  cursor: grab;
   padding: 4px;
   border-radius: 4px;
   transition: background 0.2s ease;
@@ -516,11 +515,6 @@ body.app-out-of-focus button {
 
 .drag-handle:hover {
   background: rgba(124, 59, 237, 0.15);
-  cursor: grab !important;
-}
-
-.drag-handle:active {
-  cursor: grabbing !important;
 }
 
 

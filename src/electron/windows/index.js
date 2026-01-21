@@ -1,8 +1,3 @@
-/**
- * Window Management System
- * Centralized window creation and management for Electron app
- */
-
 import { BrowserWindow, screen } from 'electron';
 import path from 'path';
 import SuperBrowserWindowKit, {
@@ -14,10 +9,6 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * Window Manager Class
- * Handles creation, configuration, and lifecycle of all application windows
- */
 export class WindowManager {
     constructor(app) {
         this.app = app;
@@ -25,11 +16,6 @@ export class WindowManager {
         this.assistantWindow = null;
     }
 
-    /**
-     * Create and configure the main application window
-     * @param {string} licenseCode - SuperBrowserWindowKit license code
-     * @returns {BrowserWindow} Main window instance
-     */
     createMainWindow(licenseCode) {
         SuperBrowserWindowKit.setLicense(licenseCode);
 
@@ -57,23 +43,16 @@ export class WindowManager {
             show: false,
         });
 
-        // Load the main window content
         this._loadWindow(this.mainWindow, 'index.html');
 
-        // Apply glass effect and styling
         this._applyMainWindowStyling(licenseCode);
-        // this.mainWindow.setContentProtection(true)
+        this.mainWindow.setContentProtection(true)
 
         return this.mainWindow;
     }
 
-    /**
-     * Create and configure the assistant overlay window
-     * @returns {Promise<Object>} Result object with success status
-     */
     async createAssistantWindow() {
         try {
-            // Check if assistant window already exists
             if (this.assistantWindow && !this.assistantWindow.isDestroyed()) {
                 console.log('[WindowManager] Assistant window already exists, focusing it');
                 this.assistantWindow.show();
@@ -81,11 +60,9 @@ export class WindowManager {
                 return { success: true, alreadyOpen: true };
             }
 
-            // Get screen dimensions
             const primaryDisplay = screen.getPrimaryDisplay();
             const { width, height } = primaryDisplay.bounds;
 
-            // Create assistant window
             this.assistantWindow = new BrowserWindow({
                 width,
                 height,
@@ -106,25 +83,18 @@ export class WindowManager {
                 show: false,
             });
 
-            // Make window click-through so users can interact with apps below
-            // Forward shape allows certain regions (like the assistant body) to be interactive
-            // this.assistantWindow.setIgnoreMouseEvents(true, { forward: true });
-
-            // Load assistant content
             this._loadWindow(this.assistantWindow, 'assistant.html');
 
-            // Show window when ready
             this.assistantWindow.once('ready-to-show', () => {
                 this.assistantWindow.show();
             });
 
-            // Clean up reference when closed
             this.assistantWindow.on('closed', () => {
                 console.log('[WindowManager] Assistant window closed');
                 this.assistantWindow = null;
             });
 
-            // this.assistantWindow.setContentProtection(true);
+            this.assistantWindow.setContentProtection(true);
 
             return { success: true };
         } catch (error) {
@@ -133,10 +103,6 @@ export class WindowManager {
         }
     }
 
-    /**
-     * Close the assistant window
-     * @returns {Object} Result object with success status
-     */
     closeAssistantWindow() {
         try {
             if (this.assistantWindow && !this.assistantWindow.isDestroyed()) {
@@ -151,21 +117,10 @@ export class WindowManager {
         }
     }
 
-    /**
-     * Get window from web contents (helper for IPC handlers)
-     * @param {Electron.WebContents} webContents
-     * @returns {BrowserWindow|null}
-     */
     getWindowFromWebContents(webContents) {
         return BrowserWindow.fromWebContents(webContents);
     }
 
-    /**
-     * Load content into a window (handles dev vs production)
-     * @private
-     * @param {BrowserWindow} window - Window to load content into
-     * @param {string} fileName - HTML file name
-     */
     _loadWindow(window, fileName) {
         if (process.env.NODE_ENV === 'development') {
             const url = fileName === 'index.html'
@@ -177,11 +132,6 @@ export class WindowManager {
         }
     }
 
-    /**
-     * Apply glass effect and styling to main window
-     * @private
-     * @param {string} licenseCode - SuperBrowserWindowKit license code
-     */
     _applyMainWindowStyling() {
         SuperBrowserWindowKit.enableWindowCornerCustomization();
         SuperBrowserWindowKit.setWindowCornerRadius(
@@ -196,7 +146,6 @@ export class WindowManager {
                     return;
                 }
 
-                // Sidebar configuration
                 const SIDEBAR_CONFIG = {
                     DEFAULT_RATIO: 0.22,
                     MIN_WIDTH: 215,

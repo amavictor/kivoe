@@ -10,7 +10,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
     const [browserSupported, setBrowserSupported] = useState(true);
     const recognitionRef = useRef(null);
 
-    // Check browser support on mount
     useEffect(() => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
@@ -49,7 +48,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
             setAnimatedWords([]);
             setIsRecording(true);
 
-            // Request microphone permissions
             await navigator.mediaDevices.getUserMedia({ audio: true })
                 .then(() => console.log('[WakePhraseTester] Microphone access granted'))
                 .catch(err => {
@@ -57,7 +55,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
                     throw new Error('Microphone access denied');
                 });
 
-            // Initialize native Web Speech API
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             const recognition = new SpeechRecognition();
 
@@ -90,7 +87,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
             recognition.onend = () => {
                 console.log('[WakePhraseTester] Speech recognition ended');
                 if (isRecording) {
-                    // Restart if still supposed to be recording
                     recognition.start();
                 }
             };

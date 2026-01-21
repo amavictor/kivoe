@@ -1,28 +1,13 @@
-/**
- * IPC Handlers
- * Centralized IPC communication handlers for Electron main process
- */
 
 import { ipcMain, session, screen, desktopCapturer } from 'electron';
 import { transcribeAudio } from '../utils/audio.js';
 import { getModelInfo, isModelAvailable } from '../services/vosk.js';
 
-/**
- * Register all IPC handlers
- * @param {Electron.App} app - Electron app instance
- * @param {Object} windowManager - Window manager instance with window references
- */
 export const registerIPCHandlers = (app, windowManager) => {
-    // ====================================
-    // Audio Transcription
-    // ====================================
     ipcMain.handle('transcribe-audio', async (event, audioData) => {
         return transcribeAudio(app, audioData);
     });
 
-    // ====================================
-    // Vosk Speech Recognition
-    // ====================================
     ipcMain.handle('vosk:get-model-info', async () => {
         return getModelInfo();
     });
@@ -31,9 +16,6 @@ export const registerIPCHandlers = (app, windowManager) => {
         return isModelAvailable();
     });
 
-    // ====================================
-    // Cookie Management
-    // ====================================
     ipcMain.handle('cookies:get', async (event, filter) => {
         const cookies = await session.defaultSession.cookies.get(filter || {});
         return cookies;
@@ -51,9 +33,6 @@ export const registerIPCHandlers = (app, windowManager) => {
         return { success: true };
     });
 
-    // ====================================
-    // Assistant Window Management
-    // ====================================
     ipcMain.handle('assistant:launch', async () => {
         return windowManager.createAssistantWindow();
     });
@@ -62,9 +41,6 @@ export const registerIPCHandlers = (app, windowManager) => {
         return windowManager.closeAssistantWindow();
     });
 
-    // ====================================
-    // Mouse Events Management
-    // ====================================
     ipcMain.on('set-ignore-mouse-events', (event, ignore, options) => {
         const window = windowManager.getWindowFromWebContents(event.sender);
         if (window) {
@@ -72,9 +48,6 @@ export const registerIPCHandlers = (app, windowManager) => {
         }
     });
 
-    // ====================================
-    // Screen Capture
-    // ====================================
     ipcMain.handle('capture-screen', async () => {
         try {
             const primaryDisplay = screen.getPrimaryDisplay();
@@ -106,9 +79,6 @@ export const registerIPCHandlers = (app, windowManager) => {
         }
     });
 
-    // ====================================
-    // System Audio Capture
-    // ====================================
     ipcMain.handle('capture-system-audio', async () => {
         try {
             const sources = await desktopCapturer.getSources({
@@ -116,8 +86,7 @@ export const registerIPCHandlers = (app, windowManager) => {
                 fetchWindowIcons: false
             });
 
-            // Return the first screen source ID
-            // This will allow the renderer to capture system audio
+
             if (sources.length === 0) {
                 throw new Error('No screen sources available for audio capture');
             }

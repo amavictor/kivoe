@@ -1,9 +1,5 @@
 import { useCallback } from 'react';
 
-/**
- * SuggestionBar Component
- * Displays AI-generated suggested actions after a response
- */
 export const SuggestionBar = ({ suggestions = [], onSuggestionClick, disabled = false }) => {
     const handleClick = useCallback((suggestion) => {
         if (!disabled && onSuggestionClick) {

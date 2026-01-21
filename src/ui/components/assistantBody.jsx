@@ -17,7 +17,6 @@ export const AssistantBody = () => {
     const dispatch = useDispatch();
     const { currentView, listening, transcriptMessages } = useSelector((state) => state.assistant);
 
-    // Initialize dual-stream transcription hook
     useDualStreamTranscription();
 
     const [input, setInput] = useState("");
@@ -30,26 +29,24 @@ export const AssistantBody = () => {
     const messagesEndRef = useRef(null);
     const fileInputRef = useRef(null);
 
-    // Available AI models from Eden AI
     const modelOptions = [
+        { label: 'GPT-5', value: 'openai/gpt-5' },
+        { label: 'Claude Opus 4.5', value: 'anthropic/claude-opus-4-5-20251101' },
+        { label: 'Claude Opus 4', value: 'anthropic/claude-opus-4-20250514' },
+        { label: 'Claude Sonnet 4', value: 'anthropic/claude-sonnet-4-20250514' },
+        { label: 'GPT-4.5 Preview', value: 'openai/gpt-4.5-preview' },
+        { label: 'GPT-4.1', value: 'openai/gpt-4.1' },
         { label: 'GPT-4o', value: 'openai/gpt-4o' },
-        { label: 'GPT-4 Turbo', value: 'openai/gpt-4-turbo' },
-        { label: 'GPT-4', value: 'openai/gpt-4' },
-        { label: 'GPT-3.5 Turbo', value: 'openai/gpt-3.5-turbo' },
+        { label: 'Claude 3.7 Sonnet', value: 'anthropic/claude-3-7-sonnet-20250219' },
         { label: 'Claude 3.5 Sonnet', value: 'anthropic/claude-3-5-sonnet-20241022' },
-        { label: 'Claude 3 Opus', value: 'anthropic/claude-3-opus' },
-        { label: 'Claude 3 Sonnet', value: 'anthropic/claude-3-sonnet' },
         { label: 'Gemini 2.0 Flash', value: 'google/gemini-2.0-flash-001' },
         { label: 'Gemini 1.5 Pro', value: 'google/gemini-1.5-pro' },
-        { label: 'Gemini 1.5 Flash', value: 'google/gemini-1.5-flash' },
     ];
 
-    // Auto-scroll to bottom when messages update
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
-    // Electron mouse event handlers
     const handleMouseEnter = useCallback(() => {
         if (window.electron?.setIgnoreMouseEvents) {
             window.electron.setIgnoreMouseEvents(false);
@@ -62,7 +59,6 @@ export const AssistantBody = () => {
         }
     }, []);
 
-    // Toggle screen capture state (doesn't capture immediately)
     const toggleScreenCapture = useCallback(() => {
         setUseScreenshot(prev => !prev);
     }, []);
@@ -76,11 +72,10 @@ export const AssistantBody = () => {
     const handleFileSelect = useCallback((e) => {
         const file = e.target.files?.[0];
         if (file) {
-            // Store the File object directly
             setAttachedFile({
                 name: file.name,
                 type: file.type,
-                file: file // Store the actual File object
+                file: file
             });
         }
     }, []);
@@ -100,7 +95,6 @@ export const AssistantBody = () => {
         const userMessage = input.trim();
         let screenshot = null;
 
-        // Capture screen programmatically if useScreenshot is enabled
         if (useScreenshot && window.electron?.captureScreen) {
             try {
                 const result = await window.electron.captureScreen();
@@ -116,12 +110,8 @@ export const AssistantBody = () => {
 
         console.log('file', file);
 
-
-        // Determine which file to send (priority: attached file > screenshot)
-        // Screenshot remains as base64, attached file is File object
         const fileToSend = file || screenshot;
 
-        // Add user message to chat
         setMessages(prev => [...prev, {
             role: 'user',
             content: userMessage,
@@ -133,17 +123,14 @@ export const AssistantBody = () => {
 
         setInput("");
         setIsLoading(true);
-        setCurrentSuggestions([]); // Clear suggestions when starting new query
+        setCurrentSuggestions([]);
 
         try {
-            // Build conversation history for Eden AI
-            // Format: [{ role: 'user', message: '...' }, { role: 'assistant', message: '...' }]
             const previousHistory = messages.map(msg => ({
                 role: msg.role,
                 message: msg.content
             }));
 
-            // Add transcript context if listening
             let contextMessage = userMessage;
             if (listening && transcriptMessages.length > 0) {
                 const transcriptContext = transcriptMessages
@@ -154,7 +141,6 @@ export const AssistantBody = () => {
                 contextMessage = `I am currently in a meeting. Here is the live transcript:\n\n${transcriptContext}\n\n---\n\nMy question: ${userMessage}`;
             }
 
-            // Get complete response from Eden AI with selected model
             const response = await streamQuery(
                 contextMessage,
                 fileToSend,
@@ -169,10 +155,8 @@ export const AssistantBody = () => {
 
             console.log(response, "api responssesss")
 
-            // Parse response to extract message and suggestions
             const { message: messageContent, suggestions } = parseAIResponse(response);
 
-            // Add AI response to messages (without suggestions)
             if (messageContent) {
                 setMessages(prev => [...prev, {
                     role: 'assistant',
@@ -180,7 +164,6 @@ export const AssistantBody = () => {
                     timestamp: Date.now()
                 }]);
 
-                // Update current suggestions to display above input
                 setCurrentSuggestions(suggestions);
             }
         } catch (error) {
@@ -193,7 +176,6 @@ export const AssistantBody = () => {
             }]);
         } finally {
             setIsLoading(false);
-            // Clear attachments after sending
             setAttachedFile(null);
             setUseScreenshot(false);
             if (fileInputRef.current) {
@@ -214,14 +196,12 @@ export const AssistantBody = () => {
 
         switch (suggestion.action) {
             case 'followup_query': {
-                // Automatically send the suggested query
                 const query = suggestion.payload?.query;
                 if (!query || !query.trim()) return;
 
                 const userMessage = query.trim();
                 let screenshot = null;
 
-                // Capture screen programmatically if useScreenshot is enabled
                 if (useScreenshot && window.electron?.captureScreen) {
                     try {
                         const result = await window.electron.captureScreen();
@@ -234,7 +214,6 @@ export const AssistantBody = () => {
                 const file = attachedFile ? attachedFile.file : null;
                 const fileToSend = file || screenshot;
 
-                // Add user message to chat
                 setMessages(prev => [...prev, {
                     role: 'user',
                     content: userMessage,
@@ -246,16 +225,14 @@ export const AssistantBody = () => {
 
                 setInput("");
                 setIsLoading(true);
-                setCurrentSuggestions([]); // Clear suggestions when starting new query
+                setCurrentSuggestions([]);
 
                 try {
-                    // Build conversation history for Eden AI
                     const previousHistory = messages.map(msg => ({
                         role: msg.role,
                         message: msg.content
                     }));
 
-                    // Get complete response from Eden AI with selected model
                     const response = await streamQuery(
                         userMessage,
                         fileToSend,
@@ -269,10 +246,8 @@ export const AssistantBody = () => {
 
                     console.log(response, "api responssesss")
 
-                    // Parse response to extract message and suggestions
                     const { message: messageContent, suggestions } = parseAIResponse(response);
 
-                    // Add AI response to messages (without suggestions)
                     if (messageContent) {
                         setMessages(prev => [...prev, {
                             role: 'assistant',
@@ -280,7 +255,6 @@ export const AssistantBody = () => {
                             timestamp: Date.now()
                         }]);
 
-                        // Update current suggestions to display above input
                         setCurrentSuggestions(suggestions);
                     }
                 } catch (error) {
@@ -293,7 +267,6 @@ export const AssistantBody = () => {
                     }]);
                 } finally {
                     setIsLoading(false);
-                    // Clear attachments after sending
                     setAttachedFile(null);
                     setUseScreenshot(false);
                     if (fileInputRef.current) {
@@ -304,16 +277,12 @@ export const AssistantBody = () => {
             }
 
             case 'open_app': {
-                // Handle opening an app (requires IPC)
                 console.log('Open app action:', suggestion.payload);
-                // TODO: Implement IPC handler for opening apps
                 break;
             }
 
             case 'run_command': {
-                // Handle running a command (requires IPC)
                 console.log('Run command action:', suggestion.payload);
-                // TODO: Implement IPC handler for running commands
                 break;
             }
 

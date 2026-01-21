@@ -1,13 +1,5 @@
 import { request } from '../utils/network';
 
-/**
- * Text-to-Speech Service
- * Uses Eleven Labs API
- */
-
-/**
- * Predefined voices with Eleven Labs voice IDs
- */
 export const VOICES = [
     {
         id: 'EXAVITQu4vr4xnSDxMaL',
@@ -36,10 +28,6 @@ export const VOICES = [
     },
 ];
 
-/**
- * Initialize Eleven Labs API key
- * Call this once on app startup or when user sets their API key
- */
 export const initializeElevenLabsKey = async () => {
     const apiKey = 'sk_ab4fc718218db68538f180a64f99055f335570d54eee5195';
 
@@ -48,15 +36,11 @@ export const initializeElevenLabsKey = async () => {
             url: 'http://localhost',
             name: 'elevenlabs_api_key',
             value: apiKey,
-            expirationDate: Math.floor(Date.now() / 1000) + (365 * 24 * 60 * 60), // 1 year
+            expirationDate: Math.floor(Date.now() / 1000) + (365 * 24 * 60 * 60),
         });
     }
 };
 
-/**
- * Get all available voices from Eleven Labs
- * @returns {Promise<Array>} List of available voices
- */
 export const getVoices = async () => {
     try {
         const response = await request(
@@ -73,13 +57,6 @@ export const getVoices = async () => {
     }
 };
 
-/**
- * Generate speech from text
- * @param {string} voiceId - Eleven Labs voice ID
- * @param {string} text - Text to convert to speech
- * @param {Object} options - TTS options
- * @returns {Promise<Blob>} Audio blob
- */
 export const generateSpeech = async (voiceId, text, options = {}) => {
     try {
         const {
@@ -116,11 +93,6 @@ export const generateSpeech = async (voiceId, text, options = {}) => {
     }
 };
 
-/**
- * Play voice preview
- * @param {string} voiceId - Voice ID to preview
- * @returns {Promise<Audio>} Audio element
- */
 export const playVoicePreview = async (voiceId) => {
     const previewText = "Hi there, I am ready to assist you and help you get started with your day!";
 
@@ -136,7 +108,6 @@ export const playVoicePreview = async (voiceId) => {
     return audio;
 };
 
-// Initialize API key on module load
 initializeElevenLabsKey().catch(err =>
     console.error('[TTS] Failed to initialize API key:', err)
 );

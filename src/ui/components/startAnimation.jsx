@@ -8,19 +8,15 @@ export const StartAnimation = ({ onComplete }) => {
   const audioRef = useRef(null);
 
   useEffect(() => {
-    // Play startup sound
     audioRef.current = new Audio(startupSound);
     audioRef.current.play().catch(err => console.error('Error playing startup sound:', err));
 
-    // Trigger machine gun haptic feedback
     triggerMachineGunHaptic();
 
-    // Start fade out 500ms before completion
     const fadeOutTimer = setTimeout(() => {
       setIsFadingOut(true);
     }, 3500);
 
-    // Animation lasts 4 seconds, then complete callback
     const timer = setTimeout(() => {
       setIsVisible(false);
       if (onComplete) {

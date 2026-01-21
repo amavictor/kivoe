@@ -1,15 +1,7 @@
 import axios from 'axios';
 import { getServiceConfig } from './apiServices';
 
-/**
- * API Network Layer
- * Multi-service support with automatic auth injection
- * Uses Electron cookies API directly
- */
 
-/**
- * Get cookie value from Electron
- */
 const getCookie = async (name) => {
     try {
         if (!window.electron?.cookies) {
@@ -23,9 +15,6 @@ const getCookie = async (name) => {
     }
 };
 
-/**
- * Get auth token from Electron cookies
- */
 const getAuthToken = async () => {
     try {
         const token = await getCookie('app_token');
@@ -36,9 +25,6 @@ const getAuthToken = async () => {
     }
 };
 
-/**
- * Create an axios client for a specific service
- */
 const createClient = (serviceName = 'APP') => {
     const config = getServiceConfig(serviceName);
 
@@ -51,28 +37,24 @@ const createClient = (serviceName = 'APP') => {
         },
     });
 
-    // Request interceptor - Add authentication
     client.interceptors.request.use(
         async (requestConfig) => {
             if (!config.requiresAuth) {
                 return requestConfig;
             }
 
-            // Handle different auth types
             if (config.authType === 'api-key') {
                 const apiKey = await getCookie(serviceName.toLowerCase() + '_api_key');
                 if (apiKey) {
                     requestConfig.headers['xi-api-key'] = apiKey;
                 }
             } else {
-                // Default: Bearer token auth
                 const token = await getAuthToken();
                 if (token) {
                     requestConfig.headers.Authorization = 'Bearer ' + token;
                 }
             }
 
-            // Log in development
             if (import.meta.env.DEV) {
                 console.log('[' + serviceName + '] ' + requestConfig.method?.toUpperCase() + ' ' + requestConfig.url);
             }
@@ -85,7 +67,6 @@ const createClient = (serviceName = 'APP') => {
         }
     );
 
-    // Response interceptor - Handle errors
     client.interceptors.response.use(
         (response) => {
             const contentType = response.headers['content-type'];
@@ -102,9 +83,7 @@ const createClient = (serviceName = 'APP') => {
                 url: error.config?.url,
             });
 
-            // Handle 401 for main app
             if (serviceName === 'APP' && error.response?.status === 401) {
-                // Remove auth token on unauthorized
                 if (window.electron?.cookies) {
                     await window.electron.cookies.remove({
                         url: 'http://localhost',
@@ -121,25 +100,14 @@ const createClient = (serviceName = 'APP') => {
     return client;
 };
 
-// Cache clients for reuse
 const clientCache = {};
 
-/**
- * Get or create a client for a service
- */
 const getClient = (serviceName = 'APP') => {
     if (!clientCache[serviceName]) {
         clientCache[serviceName] = createClient(serviceName);
     }
     return clientCache[serviceName];
 };
-
-/**
- * Make an API request
- * @param {Object} options - Axios request config
- * @param {string} serviceName - Service to use (default: 'APP')
- * @returns {Promise} Response data
- */
 export const request = async (options, serviceName = 'APP') => {
     try {
         const client = getClient(serviceName);
@@ -150,7 +118,4 @@ export const request = async (options, serviceName = 'APP') => {
     }
 };
 
-
-
-// Export clients for advanced usage
 export { getClient };

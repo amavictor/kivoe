@@ -8,7 +8,6 @@ export const VideoFeed = memo(forwardRef(({ isActive = false, onStatusChange }, 
     const [hasPermission, setHasPermission] = useState(null);
     const [error, setError] = useState(null);
 
-    // Expose refs to parent component
     useImperativeHandle(ref, () => ({
         get video() {
             return videoRef.current;

@@ -6,7 +6,7 @@ export const LiquidGlass = ({
     borderRadius = 20,
     padding = "0.4rem",
     tintOpacity = 0.35,
-    tintColor = "255, 255, 255", // RGB format: "255, 255, 255" for white
+    tintColor = "255, 255, 255",
     blurAmount = "10px",
     displacementScale = 50,
     darkMode = false,
@@ -16,18 +16,16 @@ export const LiquidGlass = ({
 }) => {
     const filterId = useId();
 
-    // Adjust tint for dark mode
     const effectiveTintColor = darkMode
-        ? "0, 0, 0" // Black tint for dark mode
+        ? "0, 0, 0"
         : tintColor;
 
     const effectiveTintOpacity = darkMode
-        ? tintOpacity * 1.8 // Darker in dark mode
+        ? tintOpacity * 1.8
         : tintOpacity;
 
     return (
         <>
-            {/* SVG Filter Definition */}
             <svg style={{ position: "absolute", width: 0, height: 0 }}>
                 <defs>
                     <filter
@@ -102,7 +100,6 @@ export const LiquidGlass = ({
                     padding: padding,
                 }}
             >
-            {/* Glass Effect Layer with Edge Refraction */}
             <div
                 className="liquid-glass-effect"
                 style={{
@@ -120,7 +117,6 @@ export const LiquidGlass = ({
                     borderRadius: `${borderRadius}px`,
                 }}
             >
-                {/* Liquid glass distortion texture overlay */}
                 {enableEdgeRefraction && (
                     <>
                         <div
@@ -160,7 +156,6 @@ export const LiquidGlass = ({
                 )}
             </div>
 
-            {/* Edge Refraction Overlay - Creates the liquid glass edge effect */}
             {enableEdgeRefraction && (
                 <>
                     <div
@@ -234,7 +229,6 @@ export const LiquidGlass = ({
                 </>
             )}
 
-            {/* Tint Layer */}
             <div
                 className="liquid-glass-tint"
                 style={{
@@ -246,7 +240,6 @@ export const LiquidGlass = ({
                 }}
             />
 
-            {/* Shine Layer */}
             <div
                 className="liquid-glass-shine"
                 style={{
@@ -260,7 +253,6 @@ export const LiquidGlass = ({
                 }}
             />
 
-            {/* Content */}
             <div
                 className="liquid-glass-text"
                 style={{

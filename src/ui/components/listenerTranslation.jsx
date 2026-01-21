@@ -5,7 +5,6 @@ import { useDraggable } from "../hooks/useDraggable";
 import { generateSpeech } from "../services/ttsService";
 import { webSocketService } from "../services/webSocketService";
 
-// Mood display mapping
 const MOOD_DISPLAY = {
     neutral: { label: 'Neutral', emoji: '' },
     happy: { label: 'Happy', emoji: '' },
@@ -13,18 +12,6 @@ const MOOD_DISPLAY = {
     excited: { label: 'Excited', emoji: '' },
 };
 
-/**
- * ListenerTranslation Component
- *
- * This component is for listeners/interviewers/teachers who join a meeting
- * via WebSocket link to see and hear translations from the signing user.
- *
- * Features:
- * - Shows incoming translations from WebSocket
- * - Displays accuracy and mood
- * - Plays voice using Eleven Labs TTS
- * - Auto-play option for voice
- */
 export const ListenerTranslation = ({ onClose }) => {
     const dispatch = useDispatch();
     const { voiceId } = useSelector((state) => state.settings);
@@ -41,7 +28,6 @@ export const ListenerTranslation = ({ onClose }) => {
     const [autoPlayVoice, setAutoPlayVoice] = useState(true);
     const [isConnected, setIsConnected] = useState(false);
 
-    // Received translation state
     const [receivedTranslation, setReceivedTranslation] = useState('');
     const [receivedAccuracy, setReceivedAccuracy] = useState(0);
     const [receivedMood, setReceivedMood] = useState('neutral');
@@ -66,18 +52,16 @@ export const ListenerTranslation = ({ onClose }) => {
     }, []);
 
     const handleClose = useCallback(() => {
-        // Disconnect from WebSocket
         webSocketService.disconnect();
         onClose?.();
     }, [onClose]);
 
-    // Play voice using Eleven Labs TTS
     const playVoice = useCallback(async (text) => {
         if (!text || isPlaying) return;
 
         try {
             setIsPlaying(true);
-            const selectedVoiceId = voiceId || 'EXAVITQu4vr4xnSDxMaL'; // Default to Ava
+            const selectedVoiceId = voiceId || 'EXAVITQu4vr4xnSDxMaL';
             const audioBlob = await generateSpeech(selectedVoiceId, text);
             const audioUrl = URL.createObjectURL(audioBlob);
 
@@ -92,7 +76,6 @@ export const ListenerTranslation = ({ onClose }) => {
             audio.onended = () => {
                 setIsPlaying(false);
                 URL.revokeObjectURL(audioUrl);
-                // Process next in queue
                 processAudioQueue();
             };
 
@@ -110,7 +93,6 @@ export const ListenerTranslation = ({ onClose }) => {
         }
     }, [voiceId, isPlaying]);
 
-    // Queue audio for sequential playback
     const queueAudio = useCallback((text) => {
         audioQueueRef.current.push(text);
         if (!isProcessingQueueRef.current) {
@@ -118,7 +100,6 @@ export const ListenerTranslation = ({ onClose }) => {
         }
     }, []);
 
-    // Process audio queue
     const processAudioQueue = useCallback(() => {
         if (audioQueueRef.current.length === 0) {
             isProcessingQueueRef.current = false;
@@ -130,7 +111,6 @@ export const ListenerTranslation = ({ onClose }) => {
         playVoice(nextText);
     }, [playVoice]);
 
-    // Stop playing voice
     const handleStopVoice = useCallback(() => {
         if (audioRef.current) {
             audioRef.current.pause();
@@ -141,19 +121,16 @@ export const ListenerTranslation = ({ onClose }) => {
         isProcessingQueueRef.current = false;
     }, []);
 
-    // Manual play button
     const handlePlayVoice = useCallback(() => {
         if (receivedTranslation) {
             playVoice(receivedTranslation);
         }
     }, [receivedTranslation, playVoice]);
 
-    // Toggle auto-play
     const handleToggleAutoPlay = useCallback(() => {
         setAutoPlayVoice(!autoPlayVoice);
     }, [autoPlayVoice]);
 
-    // Set up WebSocket listeners
     useEffect(() => {
         const handleTranslation = (data) => {
             console.log('[ListenerTranslation] Received translation:', data);
@@ -163,7 +140,6 @@ export const ListenerTranslation = ({ onClose }) => {
                 setReceivedMood(data.mood);
             }
 
-            // Auto-play voice if enabled
             if (autoPlayVoice && data.text) {
                 queueAudio(data.text);
             }
@@ -187,14 +163,12 @@ export const ListenerTranslation = ({ onClose }) => {
             setIsConnected(false);
         };
 
-        // Register callbacks
         webSocketService.onTranslationReceived = handleTranslation;
         webSocketService.onParticipantJoined = handleParticipantJoined;
         webSocketService.onParticipantLeft = handleParticipantLeft;
         webSocketService.onOpen = handleOpen;
         webSocketService.onClose = handleClose;
 
-        // Check initial connection state
         setIsConnected(webSocketService.isConnected());
 
         return () => {
@@ -206,7 +180,6 @@ export const ListenerTranslation = ({ onClose }) => {
         };
     }, [autoPlayVoice, queueAudio]);
 
-    // Cleanup audio on unmount
     useEffect(() => {
         return () => {
             if (audioRef.current) {
@@ -288,7 +261,6 @@ export const ListenerTranslation = ({ onClose }) => {
             onMouseLeave={handleMouseLeave}
         >
             <div className="w-full h-full assistant-body rounded-2xl flex flex-col overflow-hidden border border-blue-500/30">
-                {/* Header */}
                 <div
                     className="w-full flex items-center justify-between !p-4 border-b border-white/10 cursor-grab active:cursor-grabbing bg-blue-500/10"
                     onMouseDown={handleDragStart}
@@ -296,25 +268,21 @@ export const ListenerTranslation = ({ onClose }) => {
                     <div className="flex items-center gap-2">
                         <Users size={16} className="text-blue-400" />
                         <p className="!text-xs font-medium text-white">Listening to Translation</p>
-                        {/* Connection Status */}
                         <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
                     </div>
                     <div className="flex items-center gap-3">
-                        {/* Accuracy Badge */}
                         <div className="!px-2 !py-1 bg-white/10 rounded">
                             <p className="!text-xxs font-medium text-white/70">
                                 Accuracy: <span className="font-bold text-white">{receivedAccuracy}%</span>
                             </p>
                         </div>
 
-                        {/* Mood Badge */}
                         <div className="!px-2 !py-1 bg-white/10 rounded">
                             <p className="!text-xxs font-medium text-white/70">
                                 {moodInfo.emoji} {moodInfo.label}
                             </p>
                         </div>
 
-                        {/* Play Voice Button */}
                         <div
                             className={`cursor-pointer rounded p-1.5 transition-colors ${
                                 isPlaying ? 'bg-primary' : 'hover:bg-white/20'
@@ -333,7 +301,6 @@ export const ListenerTranslation = ({ onClose }) => {
                             )}
                         </div>
 
-                        {/* Close Button */}
                         <div
                             className="cursor-pointer hover:bg-white/20 rounded p-1 transition-colors"
                             onClick={handleClose}
@@ -344,7 +311,6 @@ export const ListenerTranslation = ({ onClose }) => {
                     </div>
                 </div>
 
-                {/* Translation Content */}
                 <div className="flex-1 overflow-y-auto !p-8 flex items-center justify-center">
                     {receivedTranslation ? (
                         <p className="text-white text-3xl font-bold leading-relaxed break-words text-center">
@@ -367,16 +333,13 @@ export const ListenerTranslation = ({ onClose }) => {
                     )}
                 </div>
 
-                {/* Footer */}
                 <div className="w-full !p-3 border-t border-white/10 flex items-center justify-between">
-                    {/* Connection info */}
                     <div className="flex items-center gap-2">
                         <span className="!text-xxs text-white/50">
                             {isConnected ? `Connected` : 'Disconnected'}
                         </span>
                     </div>
 
-                    {/* Auto-play toggle */}
                     <label className="flex items-center gap-2 cursor-pointer">
                         <span className="!text-xxs text-white/50">Auto-play voice</span>
                         <div
@@ -394,7 +357,6 @@ export const ListenerTranslation = ({ onClose }) => {
                     </label>
                 </div>
 
-                {/* Resize Handles */}
                 <div
                     className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize opacity-0 hover:opacity-100 transition-opacity"
                     onMouseDown={(e) => handleResizeStart(e, 'bottom-right')}

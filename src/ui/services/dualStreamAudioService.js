@@ -1,7 +1,6 @@
 import { voskService } from './voskService';
 import { STT_PROVIDERS } from './edenaiSttService';
 
-// STT Provider types
 export const STT_MODE = {
     VOSK: 'vosk',
     EDEN_AI_NOVA3: 'eden_ai_nova3',
@@ -19,27 +18,24 @@ class DualStreamAudioService {
         this.systemProcessor = null;
         this.isActive = false;
 
-        // STT mode (vosk, eden_ai_nova3, eden_ai_openai)
+
         this.sttMode = STT_MODE.VOSK;
 
-        // VAD and segmentation state
         this.micLastSpeechTime = 0;
         this.systemLastSpeechTime = 0;
         this.micCurrentBuffer = '';
         this.systemCurrentBuffer = '';
-        this.PAUSE_THRESHOLD = 2000; // 2 seconds
-        this.SPEECH_THRESHOLD = 0.01; // RMS threshold for speech detection
+        this.PAUSE_THRESHOLD = 2000;
+        this.SPEECH_THRESHOLD = 0.01;
 
-        // Eden AI specific - SEPARATE recorders for mic and system audio
         this.edenAiMicRecorder = null;
         this.edenAiSystemRecorder = null;
         this.edenAiMicChunks = [];
         this.edenAiSystemChunks = [];
         this.edenAiProcessingInterval = null;
-        this.EDEN_AI_BATCH_INTERVAL = 4000; // Send audio every 4 seconds
+        this.EDEN_AI_BATCH_INTERVAL = 4000;
         this.currentProvider = null;
 
-        // Callbacks
         this.onTranscriptUpdate = null;
         this.onError = null;
         this.onStatusChange = null;
@@ -66,10 +62,8 @@ class DualStreamAudioService {
 
         try {
             if (this.sttMode === STT_MODE.VOSK) {
-                // Vosk-based transcription (offline)
                 await this._startVoskTranscription();
             } else {
-                // Eden AI-based transcription (online)
                 await this._startEdenAITranscription();
             }
 
@@ -85,64 +79,43 @@ class DualStreamAudioService {
         }
     }
 
-    /**
-     * Start Vosk-based transcription (offline)
-     */
     async _startVoskTranscription() {
-        // Step 1: Load Vosk model
         this.onStatusChange?.('loading_model');
         await voskService.loadModel();
 
-        // Step 2: Start microphone stream
         this.onStatusChange?.('starting_mic');
         await this._startMicrophoneStream();
 
-        // Step 3: Start system audio stream
         this.onStatusChange?.('starting_system_audio');
         await this._startSystemAudioStream();
 
-        // Step 4: Create audio context and processors
         this.onStatusChange?.('initializing_audio');
         await this._setupAudioProcessing();
     }
 
-    /**
-     * Start Eden AI-based transcription (online)
-     */
     async _startEdenAITranscription() {
-        // Determine the provider based on sttMode
         const provider = this.sttMode === STT_MODE.EDEN_AI_NOVA3
             ? STT_PROVIDERS.NOVA3
             : STT_PROVIDERS.OPENAI;
 
         this.onStatusChange?.('starting_mic');
-
-        // Start microphone stream for Eden AI
         await this._startMicrophoneStream();
 
-        // Start system audio stream
         this.onStatusChange?.('starting_system_audio');
         await this._startSystemAudioStream();
 
         this.onStatusChange?.('initializing_audio');
-
-        // Set up MediaRecorder for batched audio processing
         await this._setupEdenAIAudioProcessing(provider);
     }
 
-    /**
-     * Set up audio processing for Eden AI - SEPARATE streams for mic and system
-     */
     async _setupEdenAIAudioProcessing(provider) {
         this.currentProvider = provider;
         const mimeType = this._getSupportedMimeType();
 
-        // Create audio context
         this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
             sampleRate: 16000
         });
 
-        // Setup SEPARATE MediaRecorder for microphone (user)
         if (this.micStream) {
             this.edenAiMicRecorder = new MediaRecorder(this.micStream, { mimeType });
 
@@ -160,7 +133,6 @@ class DualStreamAudioService {
             console.log('[DualStreamAudio] Eden AI mic recorder started');
         }
 
-        // Setup SEPARATE MediaRecorder for system audio (companion)
         if (this.systemStream) {
             this.edenAiSystemRecorder = new MediaRecorder(this.systemStream, { mimeType });
 
@@ -178,7 +150,6 @@ class DualStreamAudioService {
             console.log('[DualStreamAudio] Eden AI system recorder started');
         }
 
-        // Start processing interval - processes BOTH streams separately
         this.edenAiProcessingInterval = setInterval(() => {
             this._processEdenAIMicChunks();
             this._processEdenAISystemChunks();
@@ -187,9 +158,6 @@ class DualStreamAudioService {
         console.log('[DualStreamAudio] Eden AI audio processing setup complete (separate streams)');
     }
 
-    /**
-     * Process microphone audio chunks for Eden AI (user speech)
-     */
     async _processEdenAIMicChunks() {
         if (this.edenAiMicChunks.length === 0) {
             console.log('[DualStreamAudio] No mic chunks to process');
@@ -221,12 +189,9 @@ class DualStreamAudioService {
         }
     }
 
-    /**
-     * Process system audio chunks for Eden AI (companion speech)
-     */
     async _processEdenAISystemChunks() {
         if (this.edenAiSystemChunks.length === 0) {
-            return; // Don't log this one to reduce noise
+            return;
         }
 
         const chunksToProcess = [...this.edenAiSystemChunks];
@@ -252,9 +217,6 @@ class DualStreamAudioService {
         }
     }
 
-    /**
-     * Send audio to Eden AI
-     */
     async _sendToEdenAI(base64Audio, provider) {
         const { getEdenAIToken } = await import('../utils/edenaiToken');
         const { EDENAI_ENDPOINTS } = await import('../utils/urls');
@@ -293,12 +255,6 @@ class DualStreamAudioService {
         }
     }
 
-    /**
-     * Poll for Eden AI result
-     * @param {string} jobId - The Eden AI job ID
-     * @param {string} provider - The STT provider
-     * @param {string} source - 'user' for mic, 'companion' for system audio
-     */
     async _pollEdenAIResult(jobId, provider, source = 'user') {
         const { getEdenAIToken } = await import('../utils/edenaiToken');
         const { buildAsyncGetEndpoint } = await import('../utils/urls');
@@ -324,7 +280,7 @@ class DualStreamAudioService {
                     if (providerData?.text && providerData.text.trim()) {
                         console.log(`[DualStreamAudio] Eden AI ${source} transcript:`, providerData.text);
                         this.onTranscriptUpdate?.({
-                            source, // 'user' or 'companion'
+                            source,
                             text: providerData.text.trim(),
                             isPartial: false,
                             timestamp: Date.now(),
@@ -334,7 +290,6 @@ class DualStreamAudioService {
                 } else if (data.status === 'failed') {
                     console.error('[DualStreamAudio] Eden AI job failed:', data);
                 } else {
-                    // Still processing, poll again
                     setTimeout(poll, 500);
                 }
             } catch (error) {
@@ -345,9 +300,6 @@ class DualStreamAudioService {
         poll();
     }
 
-    /**
-     * Convert blob to base64
-     */
     _blobToBase64(blob) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -360,9 +312,6 @@ class DualStreamAudioService {
         });
     }
 
-    /**
-     * Get supported MIME type for MediaRecorder
-     */
     _getSupportedMimeType() {
         const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/wav'];
         for (const type of types) {
@@ -371,9 +320,6 @@ class DualStreamAudioService {
         return 'audio/webm';
     }
 
-    /**
-     * Get file extension based on MIME type
-     */
     _getFileExtension() {
         const mimeType = this._getSupportedMimeType();
         if (mimeType.includes('webm')) return 'webm';
@@ -388,19 +334,16 @@ class DualStreamAudioService {
 
         console.log('[DualStreamAudio] Stopping transcription');
 
-        // Stop Eden AI processing
         if (this.edenAiProcessingInterval) {
             clearInterval(this.edenAiProcessingInterval);
             this.edenAiProcessingInterval = null;
         }
 
-        // Stop mic recorder
         if (this.edenAiMicRecorder && this.edenAiMicRecorder.state !== 'inactive') {
             this.edenAiMicRecorder.stop();
             this.edenAiMicRecorder = null;
         }
 
-        // Stop system recorder
         if (this.edenAiSystemRecorder && this.edenAiSystemRecorder.state !== 'inactive') {
             this.edenAiSystemRecorder.stop();
             this.edenAiSystemRecorder = null;
@@ -410,7 +353,6 @@ class DualStreamAudioService {
         this.edenAiSystemChunks = [];
         this.currentProvider = null;
 
-        // Stop Vosk audio processing
         if (this.micProcessor) {
             this.micProcessor.onaudioprocess = null;
             this.micProcessor.disconnect();
@@ -423,7 +365,6 @@ class DualStreamAudioService {
             this.systemProcessor = null;
         }
 
-        // Stop streams
         if (this.micStream) {
             this.micStream.getTracks().forEach(track => track.stop());
             this.micStream = null;
@@ -434,13 +375,11 @@ class DualStreamAudioService {
             this.systemStream = null;
         }
 
-        // Close audio context
         if (this.audioContext) {
             await this.audioContext.close();
             this.audioContext = null;
         }
 
-        // Clean up Vosk recognizers
         if (this.micRecognizer) {
             try {
                 this.micRecognizer.remove();
@@ -463,9 +402,6 @@ class DualStreamAudioService {
         this.onStatusChange?.('stopped');
     }
 
-    /**
-     * Change STT mode on the fly
-     */
     async setSttMode(mode) {
         if (this.sttMode === mode) return;
 
@@ -492,11 +428,9 @@ class DualStreamAudioService {
             this.micStream = await navigator.mediaDevices.getUserMedia({
                 video: false,
                 audio: {
-                    // Enhanced echo cancellation settings
                     echoCancellation: { ideal: true },
                     noiseSuppression: { ideal: true },
                     autoGainControl: { ideal: true },
-                    // Disable browser-based audio processing that might cause issues
                     googEchoCancellation: { ideal: true },
                     googAutoGainControl: { ideal: true },
                     googNoiseSuppression: { ideal: true },
@@ -513,7 +447,6 @@ class DualStreamAudioService {
 
     async _startSystemAudioStream() {
         try {
-            // Request system audio source ID from Electron
             if (!window.electron?.captureSystemAudio) {
                 throw new Error('System audio capture not available. Electron IPC not found.');
             }
@@ -524,7 +457,6 @@ class DualStreamAudioService {
                 throw new Error('No system audio source available. Screen Recording permission may be required.');
             }
 
-            // Capture system audio using desktop capturer source
             this.systemStream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     mandatory: {
@@ -540,7 +472,6 @@ class DualStreamAudioService {
                 }
             });
 
-            // We only need audio, remove video track
             const videoTrack = this.systemStream.getVideoTracks()[0];
             if (videoTrack) {
                 videoTrack.stop();
@@ -554,16 +485,13 @@ class DualStreamAudioService {
     }
 
     async _setupAudioProcessing() {
-        // Create audio context
         this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
             sampleRate: 16000
         });
 
-        // Create recognizers
         this.micRecognizer = await voskService.createRecognizer();
         this.systemRecognizer = await voskService.createRecognizer();
 
-        // Set up event handlers for mic recognizer
         this.micRecognizer.on('partialresult', (message) => {
             const text = message.result?.partial?.trim();
             if (text && text !== this.micCurrentBuffer) {
@@ -592,7 +520,6 @@ class DualStreamAudioService {
             }
         });
 
-        // Set up event handlers for system recognizer
         this.systemRecognizer.on('partialresult', (message) => {
             const text = message.result?.partial?.trim();
             if (text && text !== this.systemCurrentBuffer) {
@@ -621,14 +548,12 @@ class DualStreamAudioService {
             }
         });
 
-        // Setup microphone processing
         const micSource = this.audioContext.createMediaStreamSource(this.micStream);
         this.micProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
 
         this.micProcessor.onaudioprocess = (event) => {
             if (this.micRecognizer && this.isActive) {
                 try {
-                    // vosk-browser expects AudioBuffer
                     this.micRecognizer.acceptWaveform(event.inputBuffer);
                 } catch (error) {
                     console.error('[DualStreamAudio] Mic acceptWaveform error:', error);
@@ -639,14 +564,12 @@ class DualStreamAudioService {
         micSource.connect(this.micProcessor);
         this.micProcessor.connect(this.audioContext.destination);
 
-        // Setup system audio processing
         const systemSource = this.audioContext.createMediaStreamSource(this.systemStream);
         this.systemProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
 
         this.systemProcessor.onaudioprocess = (event) => {
             if (this.systemRecognizer && this.isActive) {
                 try {
-                    // vosk-browser expects AudioBuffer
                     this.systemRecognizer.acceptWaveform(event.inputBuffer);
                 } catch (error) {
                     console.error('[DualStreamAudio] System acceptWaveform error:', error);
@@ -669,7 +592,6 @@ class DualStreamAudioService {
             hasSystemStream: !!this.systemStream,
             micBufferLength: this.micCurrentBuffer.length,
             systemBufferLength: this.systemCurrentBuffer.length,
-            // Eden AI specific
             hasMicRecorder: !!this.edenAiMicRecorder,
             hasSystemRecorder: !!this.edenAiSystemRecorder,
             pendingMicChunks: this.edenAiMicChunks.length,
@@ -678,5 +600,4 @@ class DualStreamAudioService {
     }
 }
 
-// Export singleton instance
 export const dualStreamAudioService = new DualStreamAudioService();

@@ -8,7 +8,7 @@ export const GlassEffect = ({
     opacity = 0.15,
     brightness = 1.2,
     saturation = 1.2,
-    variant = "default" // "default" | "sidebar" | "light" | "dark"
+    variant = "default"
 }) => {
     const getVariantStyles = () => {
         switch (variant) {

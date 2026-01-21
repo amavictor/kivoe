@@ -31,7 +31,6 @@ export const useDraggable = (initialPosition = { x: 0, y: 0 }) => {
   useEffect(() => {
     if (!isDragging) return;
 
-    // Attach event listeners to document to handle dragging outside the element
     document.addEventListener('mousemove', handleDragMove);
     document.addEventListener('mouseup', handleDragEnd);
 

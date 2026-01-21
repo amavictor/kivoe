@@ -75,7 +75,6 @@ export const mainRoutes = [
     element: Activity,
     hasLayout: true,
     title: "Activity",
-    // breadcrumb: "Activity",
   },
   {
     path: "/activity/:id",

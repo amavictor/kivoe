@@ -21,14 +21,12 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
     } = useVosk({ autoInitialize: true });
 
 
-    // Sync external saved phrase
     useEffect(() => {
         if (externalSavedPhrase !== undefined) {
             setSavedPhrase(externalSavedPhrase);
         }
     }, [externalSavedPhrase]);
 
-    // Update animated words from transcript
     useEffect(() => {
         const combinedTranscript = transcript + (partialTranscript ? ' ' + partialTranscript : '');
         console.log(transcript, "oya now")
@@ -76,7 +74,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
         }
     };
 
-    // Show error state
     if (error) {
         return (
             <div className="flex flex-col bg-main-gray w-full !mt-4 h-fit rounded-xl flex justify-between gap-2 !p-4">
@@ -91,7 +88,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
         );
     }
 
-    // Show loading state
     if (isLoading) {
         return (
             <div className="flex flex-col bg-main-gray w-full !mt-4 h-fit rounded-xl gap-4 !p-4">
@@ -102,10 +98,6 @@ export const WakePhraseTester = ({ onPhraseCapture, onReset, savedPhrase: extern
                         <p className="text-text text-sm">Initializing speech recognition engine</p>
                     </div>
                 </div>
-                {/* <ProgressBar
-                    progress={loadingProgress}
-                    label={loadingStatus || 'Loading...'}
-                /> */}
             </div>
         );
     }

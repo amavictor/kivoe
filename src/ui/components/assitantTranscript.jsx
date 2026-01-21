@@ -3,7 +3,6 @@ import { useSelector, useDispatch } from "react-redux";
 import { Mic, User, Trash2, Cloud, Cpu } from "lucide-react";
 import { clearTranscript } from "../redux/reducers/assistantReducer";
 
-// STT Model display names
 const STT_MODEL_NAMES = {
     'vosk': { name: 'Vosk', icon: Cpu, isOnline: false },
     'eden_ai_nova3': { name: 'Nova 3', icon: Cloud, isOnline: true },
@@ -16,10 +15,8 @@ export const AssistantTranscript = () => {
     const { speechToText } = useSelector((state) => state.settings);
     const messagesEndRef = useRef(null);
 
-    // Get current STT model info
     const currentModel = STT_MODEL_NAMES[speechToText?.model] || STT_MODEL_NAMES['vosk'];
 
-    // Auto-scroll to bottom when new messages arrive
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [transcriptMessages]);
@@ -58,7 +55,6 @@ export const AssistantTranscript = () => {
                             <div className="animate-pulse w-2 h-2 bg-red-500 rounded-full"></div>
                             <p className="!text-xxs text-white/70">{getStatusText()}</p>
                         </div>
-                        {/* STT Model Indicator */}
                         <div className={`flex items-center gap-1.5 !px-2 !py-1 rounded ${currentModel.isOnline ? 'bg-blue-500/20' : 'bg-green-500/20'}`}>
                             <currentModel.icon size={10} className={currentModel.isOnline ? 'text-blue-400' : 'text-green-400'} />
                             <p className={`!text-xxs font-medium ${currentModel.isOnline ? 'text-blue-400' : 'text-green-400'}`}>

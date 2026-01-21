@@ -1,8 +1,3 @@
-/**
- * useVosk Hook
- * React hook for Vosk speech recognition
- */
-
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { voskService } from '../services/voskService';
 import { DEFAULT_MODEL } from '../config/voskModels';
@@ -18,7 +13,6 @@ export const useVosk = ({ modelUrl = DEFAULT_MODEL.url, autoInitialize = true } 
     const [loadingStatus, setLoadingStatus] = useState('');
     const serviceRef = useRef(voskService);
 
-    // Initialize model
     const initialize = useCallback(async () => {
         if (isInitialized) {
             console.log('[useVosk] Already initialized');
@@ -47,7 +41,6 @@ export const useVosk = ({ modelUrl = DEFAULT_MODEL.url, autoInitialize = true } 
         }
     }, [isInitialized, modelUrl]);
 
-    // Start listening
     const startListening = useCallback(async () => {
         if (!isInitialized) {
             const initResult = await initialize();
@@ -94,7 +87,6 @@ export const useVosk = ({ modelUrl = DEFAULT_MODEL.url, autoInitialize = true } 
         }
     }, [isInitialized, isListening, initialize]);
 
-    // Stop listening
     const stopListening = useCallback(async () => {
         if (!isListening) {
             console.warn('[useVosk] Not currently listening');
@@ -110,20 +102,17 @@ export const useVosk = ({ modelUrl = DEFAULT_MODEL.url, autoInitialize = true } 
         }
     }, [isListening]);
 
-    // Reset transcript
     const resetTranscript = useCallback(() => {
         setTranscript('');
         setPartialTranscript('');
     }, []);
 
-    // Auto-initialize on mount if enabled
     useEffect(() => {
         if (autoInitialize && !isInitialized && !isLoading) {
             initialize();
         }
     }, [autoInitialize, isInitialized, isLoading, initialize]);
 
-    // Cleanup on unmount
     useEffect(() => {
         return () => {
             if (serviceRef.current.isCurrentlyListening()) {

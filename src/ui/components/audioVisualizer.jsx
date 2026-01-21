@@ -8,19 +8,17 @@ export const AudioVisualizer = ({ stream, isActive }) => {
 
     useEffect(() => {
         if (!stream || !isActive) {
-            // Stop animation and show static bars
             if (animationRef.current) {
                 cancelAnimationFrame(animationRef.current);
             }
             return;
         }
 
-        // Set up Web Audio API
         audioContextRef.current = new AudioContext();
         const analyser = audioContextRef.current.createAnalyser();
         const source = audioContextRef.current.createMediaStreamSource(stream);
 
-        analyser.fftSize = 32; // Small FFT size for 16 bars
+        analyser.fftSize = 32;
         source.connect(analyser);
         analyserRef.current = analyser;
 
@@ -51,7 +49,6 @@ export const AudioVisualizer = ({ stream, isActive }) => {
                 const x = i * (barWidth + gap);
                 const y = canvasHeight - barHeight;
 
-                // Purple gradient
                 const gradient = ctx.createLinearGradient(0, y, 0, canvasHeight);
                 gradient.addColorStop(0, '#A78BFA');
                 gradient.addColorStop(1, '#8B5CF6');

@@ -78,14 +78,12 @@ export const SignLanguageRecognition = () => {
                 }
             }
 
-            // Update signing active state based on real-time detections
             dispatch(setSigningActive(detectedSigns.length > 0));
 
             if (detectedSigns.length > 0) {
                 const newWord = detectedSigns[0];
                 dispatch(appendTranslationText(newWord));
 
-                // Send translation to other meeting participants via WebSocket
                 if (webSocketService.isConnected()) {
                     webSocketService.sendTranslation(newWord, Math.round(maxScore * 100), translationMood || 'neutral');
                 }
@@ -139,12 +137,9 @@ export const SignLanguageRecognition = () => {
         dispatch(setSigningActive(false));
     }, [dispatch]);
 
-    // Set up WebSocket listeners for incoming translations
     useEffect(() => {
         const handleIncomingTranslation = (data) => {
             console.log('[SLR] Received translation from remote user:', data);
-            // You could display this in a separate UI area for remote user's signs
-            // For now, just log it - implement UI as needed
         };
 
         webSocketService.onTranslationReceived = handleIncomingTranslation;
@@ -206,21 +201,28 @@ export const SignLanguageRecognition = () => {
                 <p className="!text-xxs">Preview camera</p>
             </div>
 
-            {showCameraPreview && (
-                <div className="w-full h-64 relative bg-black/40 rounded-lg overflow-hidden">
-                    <video
-                        ref={videoRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        className="absolute top-0 left-0 w-full h-full object-cover"
-                    />
-                    <canvas
-                        ref={canvasRef}
-                        className="absolute top-0 left-0 w-full h-full"
-                    />
-                </div>
-            )}
+            {/* Video/canvas always rendered for camera to work - visibility controlled by CSS */}
+            <div
+                className="w-full relative bg-black/40 rounded-lg overflow-hidden"
+                style={{
+                    height: showCameraPreview ? '16rem' : '1px',
+                    opacity: showCameraPreview ? 1 : 0,
+                    position: showCameraPreview ? 'relative' : 'absolute',
+                    pointerEvents: showCameraPreview ? 'auto' : 'none'
+                }}
+            >
+                <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="absolute top-0 left-0 w-full h-full object-cover"
+                />
+                <canvas
+                    ref={canvasRef}
+                    className="absolute top-0 left-0 w-full h-full"
+                />
+            </div>
         </div>
     );
 };

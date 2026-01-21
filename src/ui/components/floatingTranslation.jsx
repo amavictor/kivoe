@@ -7,7 +7,6 @@ import { setAutoSendTranslation, setTranslationMood } from "../redux/reducers/se
 import { generateSpeech } from "../services/ttsService";
 import { webSocketService } from "../services/webSocketService";
 
-// Mood options for translation
 const MOODS = [
     { id: 'neutral', label: 'Neutral', emoji: '' },
     { id: 'happy', label: 'Happy', emoji: '' },
@@ -50,13 +49,12 @@ export const FloatingTranslation = () => {
         dispatch(setShowFloatingTranslation(false));
     }, [dispatch]);
 
-    // Play voice using Eleven Labs TTS
     const handlePlayVoice = useCallback(async () => {
         if (!translationText || isPlaying) return;
 
         try {
             setIsPlaying(true);
-            const selectedVoiceId = voiceId || 'EXAVITQu4vr4xnSDxMaL'; // Default to Ava
+            const selectedVoiceId = voiceId || 'EXAVITQu4vr4xnSDxMaL';
             const audioBlob = await generateSpeech(selectedVoiceId, translationText);
             const audioUrl = URL.createObjectURL(audioBlob);
 
@@ -85,7 +83,6 @@ export const FloatingTranslation = () => {
         }
     }, [translationText, voiceId, isPlaying]);
 
-    // Stop playing voice
     const handleStopVoice = useCallback(() => {
         if (audioRef.current) {
             audioRef.current.pause();
@@ -94,30 +91,25 @@ export const FloatingTranslation = () => {
         }
     }, []);
 
-    // Clear/retry translation
     const handleClearTranslation = useCallback(() => {
         dispatch(clearTranslationText());
         handleStopVoice();
     }, [dispatch, handleStopVoice]);
 
-    // Toggle auto-send
     const handleToggleAutoSend = useCallback(() => {
         dispatch(setAutoSendTranslation(!autoSendTranslation));
     }, [dispatch, autoSendTranslation]);
 
-    // Send translation manually
     const handleSendTranslation = useCallback(async () => {
         if (!translationText || isSending) return;
 
         try {
             setIsSending(true);
 
-            // Send via WebSocket if connected
             if (webSocketService.isConnected()) {
                 webSocketService.sendTranslation(translationText, accuracy);
             }
 
-            // Optional: Also play the voice when sending
             if (voiceId) {
                 await handlePlayVoice();
             }
@@ -129,15 +121,12 @@ export const FloatingTranslation = () => {
         }
     }, [translationText, accuracy, voiceId, isSending, handlePlayVoice]);
 
-    // Change mood
     const handleMoodChange = useCallback((mood) => {
         dispatch(setTranslationMood(mood));
     }, [dispatch]);
 
-    // Auto-send effect
     useEffect(() => {
         if (autoSendTranslation && translationText && webSocketService.isConnected()) {
-            // Debounce auto-send to avoid spamming
             const timeout = setTimeout(() => {
                 webSocketService.sendTranslation(translationText, accuracy);
             }, 1000);
@@ -146,7 +135,6 @@ export const FloatingTranslation = () => {
         }
     }, [translationText, accuracy, autoSendTranslation]);
 
-    // Cleanup audio on unmount
     useEffect(() => {
         return () => {
             if (audioRef.current) {
@@ -228,7 +216,6 @@ export const FloatingTranslation = () => {
             onMouseLeave={handleMouseLeave}
         >
             <div className="w-full h-full assistant-body rounded-2xl flex flex-col overflow-hidden">
-                {/* Header */}
                 <div
                     className="w-full flex items-center justify-between !p-4 border-b border-white/10 cursor-grab active:cursor-grabbing"
                     onMouseDown={handleDragStart}
@@ -237,12 +224,10 @@ export const FloatingTranslation = () => {
                         <p className="!text-xs font-medium text-white">Real-time Translation</p>
                     </div>
                     <div className="flex items-center gap-3">
-                        {/* Accuracy Badge */}
                         <div className="!px-2 !py-1 bg-white/10 rounded">
                             <p className="!text-xxs font-medium text-white/70">Accuracy: <span className="font-bold text-white">{accuracy}%</span></p>
                         </div>
 
-                        {/* Play Voice Button */}
                         <div
                             className={`cursor-pointer rounded p-1.5 transition-colors ${
                                 isPlaying ? 'bg-primary' : 'hover:bg-white/20'
@@ -261,7 +246,6 @@ export const FloatingTranslation = () => {
                             )}
                         </div>
 
-                        {/* Close Button */}
                         <div
                             className="cursor-pointer hover:bg-white/20 rounded p-1 transition-colors"
                             onClick={handleClose}
@@ -272,16 +256,13 @@ export const FloatingTranslation = () => {
                     </div>
                 </div>
 
-                {/* Translation Content */}
                 <div className="flex-1 overflow-y-auto !p-8 flex items-center justify-center">
                     <p className="text-white text-4xl font-bold leading-relaxed break-words text-center">
                         {translationText || "Start signing to see translation..."}
                     </p>
                 </div>
 
-                {/* Footer Controls */}
                 <div className="w-full !p-4 border-t border-white/10 flex items-center justify-between">
-                    {/* Left side - Mood selector */}
                     <div className="flex items-center gap-2">
                         <p className="!text-xxs text-white/50">Mood:</p>
                         <div className="flex items-center gap-1">
@@ -301,9 +282,7 @@ export const FloatingTranslation = () => {
                         </div>
                     </div>
 
-                    {/* Right side - Controls */}
                     <div className="flex items-center gap-3">
-                        {/* Clear/Retry Button */}
                         <button
                             onClick={handleClearTranslation}
                             className="flex items-center gap-1.5 !px-3 !py-1.5 bg-white/10 hover:bg-white/20 rounded transition-colors"
@@ -313,7 +292,6 @@ export const FloatingTranslation = () => {
                             <span className="!text-xxs text-white/70">Clear</span>
                         </button>
 
-                        {/* Auto-send Toggle */}
                         <label className="flex items-center gap-2 cursor-pointer">
                             <span className="!text-xxs text-white/50">Auto-send</span>
                             <div
@@ -330,7 +308,6 @@ export const FloatingTranslation = () => {
                             </div>
                         </label>
 
-                        {/* Send Button */}
                         <button
                             onClick={handleSendTranslation}
                             disabled={!translationText || isSending}
@@ -351,7 +328,6 @@ export const FloatingTranslation = () => {
                     </div>
                 </div>
 
-                {/* Resize Handles */}
                 <div
                     className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize opacity-0 hover:opacity-100 transition-opacity"
                     onMouseDown={(e) => handleResizeStart(e, 'bottom-right')}

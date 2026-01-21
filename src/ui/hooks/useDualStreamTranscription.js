@@ -15,7 +15,6 @@ export const useDualStreamTranscription = () => {
     const { speechToText } = useSelector((state) => state.settings);
     const isStartingRef = useRef(false);
 
-    // Map settings model to STT_MODE
     const getSttMode = useCallback(() => {
         const model = speechToText?.model || 'vosk';
         switch (model) {
@@ -31,7 +30,6 @@ export const useDualStreamTranscription = () => {
     const handleTranscriptUpdate = useCallback((transcriptData) => {
         dispatch(addTranscriptMessage(transcriptData));
 
-        // Send transcript to other meeting participants via WebSocket
         if (webSocketService.isConnected() && !transcriptData.isPartial) {
             webSocketService.sendTranscript(
                 transcriptData.source,
@@ -46,7 +44,6 @@ export const useDualStreamTranscription = () => {
         dispatch(setTranscriptionStatus('error'));
         dispatch(setIsTranscribing(false));
 
-        // Show user-friendly error message based on error type
         if (error.message.includes('Screen Recording permission')) {
             alert('Screen Recording permission is required to capture system audio.\n\nPlease go to:\nSystem Preferences > Privacy & Security > Screen Recording\n\nEnable permission for Kivoe, then restart the app.');
         } else if (error.message.includes('microphone')) {
@@ -110,7 +107,6 @@ export const useDualStreamTranscription = () => {
         dispatch(clearTranscript());
     }, [dispatch]);
 
-    // Effect to handle listening state changes
     useEffect(() => {
         if (listening && !isTranscribing) {
             startTranscription();
@@ -119,17 +115,14 @@ export const useDualStreamTranscription = () => {
         }
     }, [listening, isTranscribing, startTranscription, stopTranscription]);
 
-    // Effect to restart transcription when STT model changes
     const previousModelRef = useRef(speechToText?.model);
     useEffect(() => {
         const currentModel = speechToText?.model || 'vosk';
         const previousModel = previousModelRef.current;
 
-        // If model changed and we're currently transcribing, restart with new model
         if (previousModel !== currentModel && isTranscribing) {
             console.log(`[useDualStreamTranscription] STT model changed from ${previousModel} to ${currentModel}, restarting...`);
 
-            // Stop and restart with new mode
             const restartWithNewMode = async () => {
                 await dualStreamAudioService.stop();
                 dispatch(setTranscriptionStatus('loading_model'));
@@ -149,7 +142,6 @@ export const useDualStreamTranscription = () => {
         previousModelRef.current = currentModel;
     }, [speechToText?.model, isTranscribing, getSttMode, handleTranscriptUpdate, handleError, handleStatusChange, dispatch]);
 
-    // Cleanup on unmount
     useEffect(() => {
         return () => {
             if (isTranscribing) {

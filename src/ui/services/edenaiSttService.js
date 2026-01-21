@@ -1,18 +1,11 @@
 import { EDENAI_ENDPOINTS, buildAsyncGetEndpoint } from '../utils/urls';
 import { getEdenAIToken } from '../utils/edenaiToken';
 
-/**
- * Eden AI Speech-to-Text Service
- * Provides online speech-to-text using Nova 3 and OpenAI providers
- */
-
-// STT Provider options
 export const STT_PROVIDERS = {
-    NOVA3: 'deepgram',  // Deepgram Nova-3
-    OPENAI: 'openai',   // OpenAI Whisper
+    NOVA3: 'deepgram',
+    OPENAI: 'openai',
 };
 
-// Provider display names for UI
 export const STT_PROVIDER_NAMES = {
     [STT_PROVIDERS.NOVA3]: 'Nova 3 (Deepgram)',
     [STT_PROVIDERS.OPENAI]: 'OpenAI Whisper',
@@ -23,21 +16,17 @@ class EdenAISttService {
         this.isProcessing = false;
         this.audioChunks = [];
         this.processingInterval = null;
-        this.pendingJobs = new Map(); // Track async jobs
+        this.pendingJobs = new Map();
         this.onTranscriptUpdate = null;
         this.onError = null;
         this.provider = STT_PROVIDERS.NOVA3;
         this.language = 'en';
         this.mediaRecorder = null;
         this.audioContext = null;
-        this.PROCESSING_INTERVAL = 3000; // Send audio every 3 seconds for batching
-        this.POLL_INTERVAL = 500; // Poll every 500ms for results
+        this.PROCESSING_INTERVAL = 3000;
+        this.POLL_INTERVAL = 500;
     }
 
-    /**
-     * Start the STT service
-     * @param {Object} options - Configuration options
-     */
     async start({ provider = STT_PROVIDERS.NOVA3, language = 'en', onTranscriptUpdate, onError }) {
         if (this.isProcessing) {
             console.log('[EdenAI STT] Already processing');
@@ -51,7 +40,6 @@ class EdenAISttService {
         this.audioChunks = [];
 
         try {
-            // Get microphone access
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     echoCancellation: true,
@@ -61,7 +49,6 @@ class EdenAISttService {
                 }
             });
 
-            // Create MediaRecorder to capture audio
             this.mediaRecorder = new MediaRecorder(stream, {
                 mimeType: this._getSupportedMimeType()
             });
@@ -77,11 +64,9 @@ class EdenAISttService {
                 this.onError?.(error);
             };
 
-            // Start recording in chunks
-            this.mediaRecorder.start(1000); // Collect data every 1 second
+            this.mediaRecorder.start(1000);
             this.isProcessing = true;
 
-            // Start processing interval
             this.processingInterval = setInterval(() => {
                 this._processAudioChunks();
             }, this.PROCESSING_INTERVAL);
@@ -94,9 +79,6 @@ class EdenAISttService {
         }
     }
 
-    /**
-     * Stop the STT service
-     */
     stop() {
         if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
             this.mediaRecorder.stop();
@@ -108,7 +90,6 @@ class EdenAISttService {
             this.processingInterval = null;
         }
 
-        // Clear pending jobs
         this.pendingJobs.clear();
         this.audioChunks = [];
         this.isProcessing = false;
@@ -117,29 +98,22 @@ class EdenAISttService {
         console.log('[EdenAI STT] Stopped');
     }
 
-    /**
-     * Process accumulated audio chunks
-     */
     async _processAudioChunks() {
         if (this.audioChunks.length === 0) {
             return;
         }
 
         const chunksToProcess = [...this.audioChunks];
-        this.audioChunks = []; // Clear for next batch
+        this.audioChunks = [];
 
         try {
-            // Combine chunks into a single blob
             const audioBlob = new Blob(chunksToProcess, { type: this._getSupportedMimeType() });
 
-            // Convert to base64
             const base64Audio = await this._blobToBase64(audioBlob);
 
-            // Send to Eden AI
             const jobId = await this._sendToEdenAI(base64Audio);
 
             if (jobId) {
-                // Start polling for this job
                 this._pollForResult(jobId);
             }
         } catch (error) {
@@ -148,9 +122,6 @@ class EdenAISttService {
         }
     }
 
-    /**
-     * Send audio to Eden AI async endpoint
-     */
     async _sendToEdenAI(base64Audio) {
         const token = getEdenAIToken();
         if (!token) {
@@ -180,7 +151,6 @@ class EdenAISttService {
             const data = await response.json();
             console.log('[EdenAI STT] Job submitted:', data);
 
-            // Return the public_id for polling
             return data.public_id;
         } catch (error) {
             console.error('[EdenAI STT] Error sending to Eden AI:', error);
@@ -188,12 +158,9 @@ class EdenAISttService {
         }
     }
 
-    /**
-     * Poll for async job result
-     */
     async _pollForResult(jobId) {
         if (this.pendingJobs.has(jobId)) {
-            return; // Already polling this job
+            return;
         }
 
         this.pendingJobs.set(jobId, true);
@@ -203,7 +170,7 @@ class EdenAISttService {
 
         const poll = async () => {
             if (!this.isProcessing || !this.pendingJobs.has(jobId)) {
-                return; // Service stopped or job cancelled
+                return;
             }
 
             try {
@@ -221,7 +188,6 @@ class EdenAISttService {
                 const data = await response.json();
 
                 if (data.status === 'finished') {
-                    // Extract transcription from the provider
                     const providerData = data.results?.[this.provider];
 
                     if (providerData?.text) {
@@ -239,7 +205,6 @@ class EdenAISttService {
                     console.error('[EdenAI STT] Job failed:', data);
                     this.pendingJobs.delete(jobId);
                 } else {
-                    // Still processing, poll again
                     setTimeout(poll, this.POLL_INTERVAL);
                 }
             } catch (error) {
@@ -248,18 +213,13 @@ class EdenAISttService {
             }
         };
 
-        // Start polling
         poll();
     }
 
-    /**
-     * Convert blob to base64
-     */
     _blobToBase64(blob) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onloadend = () => {
-                // Get base64 string without the data URL prefix
                 const base64 = reader.result.split(',')[1];
                 resolve(base64);
             };
@@ -268,9 +228,6 @@ class EdenAISttService {
         });
     }
 
-    /**
-     * Get supported MIME type for MediaRecorder
-     */
     _getSupportedMimeType() {
         const types = [
             'audio/webm;codecs=opus',
@@ -286,12 +243,9 @@ class EdenAISttService {
             }
         }
 
-        return 'audio/webm'; // Fallback
+        return 'audio/webm';
     }
 
-    /**
-     * Get file extension based on MIME type
-     */
     _getFileExtension() {
         const mimeType = this._getSupportedMimeType();
         if (mimeType.includes('webm')) return 'webm';
@@ -301,17 +255,11 @@ class EdenAISttService {
         return 'webm';
     }
 
-    /**
-     * Update provider on the fly
-     */
     setProvider(provider) {
         this.provider = provider;
         console.log('[EdenAI STT] Provider updated to:', provider);
     }
 
-    /**
-     * Get current status
-     */
     getStatus() {
         return {
             isProcessing: this.isProcessing,
@@ -323,10 +271,8 @@ class EdenAISttService {
     }
 }
 
-// Export singleton instance
 export const edenaiSttService = new EdenAISttService();
 
-// Export provider constants
 export default {
     STT_PROVIDERS,
     STT_PROVIDER_NAMES,

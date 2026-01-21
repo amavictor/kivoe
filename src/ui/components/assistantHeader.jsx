@@ -52,7 +52,7 @@ export const AssistantHeader = ({ onDragStart, onToggleBody, isBodyVisible }) =>
 
     return (
         <div
-            className="glass-effect w-auto flex items-center gap-2 pointer-events-auto cursor-grab active:cursor-grabbing"
+            className="glass-effect w-auto flex items-center gap-2 pointer-events-auto"
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
             onMouseDown={onDragStart}
